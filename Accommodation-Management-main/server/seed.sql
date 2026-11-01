@@ -1,11 +1,4 @@
--- Sample data for the Accommodation Management project.
--- Steps:
--- 1. Create an empty database "accommodation_management"
--- 2. Start the backend once (npm run start:dev). synchronize: true creates all tables.
--- 3. Run this file ONE time in pgAdmin (Query Tool) or with psql.
--- Password of all users = Password@123
 
--- ---------- Roles ----------
 INSERT INTO role ("role_Name") VALUES ('Super Admin'), ('Admin'), ('User');
 
 -- ---------- Pages (modules) ----------
@@ -76,7 +69,6 @@ INSERT INTO users (name, email, password, is_super_admin) VALUES
 ('David Miller', 'david@example.com', '$2b$10$jQPEn0yng.Z20SME3CFybOli4Pp/ou0nPbNah4sx9XGVqHsxJiJzy', false);
 
 -- ---------- Company + user + role ----------
--- John: Admin in Sunrise Hotels, User in Green Valley Stays, Admin in Blue Ocean Resorts
 INSERT INTO company_has_user (company_id, user_id, role_id) VALUES
 ((SELECT company_id FROM company WHERE name = 'Sunrise Hotels'),
  (SELECT user_id FROM users WHERE email = 'john@example.com'),

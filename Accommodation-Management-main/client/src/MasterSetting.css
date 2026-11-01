@@ -1,0 +1,76 @@
+.master-settings {
+  max-width: 760px;
+  margin: 24px auto;
+  padding: 16px;
+  background: #f1f5fb;
+}
+
+.master-settings h1 {
+  margin-bottom: 4px;
+  color: #172033;
+  font-size: 20px;
+  text-align: left;
+}
+
+.master-description {
+  margin-bottom: 16px;
+  color: #667085;
+}
+
+.master-settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.master-card {
+  padding: 12px;
+  border-radius: 8px;
+  background: white;
+}
+
+.master-card h2 {
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.master-input-row,
+.master-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.master-input {
+  flex: 1;
+  min-width: 80px;
+}
+
+.master-input-row button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #5145e5;
+  color: white;
+  cursor: pointer;
+}
+
+.master-values {
+  margin-top: 10px;
+}
+
+.master-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: #edf2f8;
+  font-size: 12px;
+}
+
+.master-delete-button img {
+  display: block;
+  width: 16px;
+  height: 16px;
+}

@@ -9,7 +9,7 @@ import { Label } from "@primereact/ui/label";
 import { Select, type SelectValueChangeEvent } from "@primereact/ui/select";
 import { ChevronDown } from "@primeicons/react/chevron-down";
 import { Can } from "@casl/react";
-import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { ACTIONS, PAGES } from "../constants/permissions";
 import type {
   Accommodation,
   AccommodationLocation,
@@ -159,7 +159,7 @@ function AccommodationPage() {
             }
           }}
         >
-          <Can I={ACTIONS.CREATE} a={SUBJECTS.ACCOMMODATIONS}>
+          <Can I={ACTIONS.CREATE} a={PAGES.ACCOMMODATIONS}>
             <Dialog.Trigger as={Button} onClick={handleClearForm}>
               Add Accommodation
             </Dialog.Trigger>
@@ -313,7 +313,7 @@ function AccommodationPage() {
                   <td>{accommodation.type?.name || ""}</td>
                   <td>
                     <div className="btn_space">
-                      <Can I={ACTIONS.UPDATE} a={SUBJECTS.ACCOMMODATIONS}>
+                      <Can I={ACTIONS.UPDATE} a={PAGES.ACCOMMODATIONS}>
                         <img
                           src="edit.svg"
                           alt=""
@@ -323,7 +323,7 @@ function AccommodationPage() {
                         />
                       </Can>
 
-                      <Can I={ACTIONS.DELETE} a={SUBJECTS.ACCOMMODATIONS}>
+                      <Can I={ACTIONS.DELETE} a={PAGES.ACCOMMODATIONS}>
                         <img
                           src="delete.svg"
                           alt=""

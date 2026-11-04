@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import type { NavLinkRenderProps } from "react-router-dom";
 import { Can } from "@casl/react";
-import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { ACTIONS, PAGES } from "../constants/permissions";
 import { api } from "../lib/api";
 import { Button } from "@primereact/ui/button";
 import { ChevronDown } from "@primeicons/react/chevron-down";
@@ -47,22 +47,22 @@ export const Navbar = ({ companyId, onCompanyChange }: NavbarProps) => {
   return (
     <div className="navbarcontainer">
       <section id="navbar" className="navbar">
-        <Can I={ACTIONS.READ} a={SUBJECTS.DASHBOARD}>
+        <Can I={ACTIONS.READ} a={PAGES.DASHBOARD}>
           <NavLink className={getLinkClass} to="/" end>
             Dashboard
           </NavLink>
         </Can>
-        <Can I={ACTIONS.READ} a={SUBJECTS.BOOKINGS}>
+        <Can I={ACTIONS.READ} a={PAGES.BOOKINGS}>
           <NavLink className={getLinkClass} to="/bookings">
             Bookings
           </NavLink>
         </Can>
-        <Can I={ACTIONS.READ} a={SUBJECTS.CUSTOMERS}>
+        <Can I={ACTIONS.READ} a={PAGES.CUSTOMERS}>
           <NavLink className={getLinkClass} to="/customers">
             Customers
           </NavLink>
         </Can>
-        <Can I={ACTIONS.READ} a={SUBJECTS.ACCOMMODATIONS}>
+        <Can I={ACTIONS.READ} a={PAGES.ACCOMMODATIONS}>
           <NavLink className={getLinkClass} to="/accommodation">
             Accommodation
           </NavLink>
@@ -72,17 +72,17 @@ export const Navbar = ({ companyId, onCompanyChange }: NavbarProps) => {
             MasterSetting
           </NavLink>
         )}
-        <Can I={ACTIONS.READ} a={SUBJECTS.USERS}>
+        <Can I={ACTIONS.READ} a={PAGES.USERS}>
           <NavLink className={getLinkClass} to="/users">
             Users
           </NavLink>
         </Can>
-        <Can I={ACTIONS.READ} a={SUBJECTS.COMPANIES}>
+        <Can I={ACTIONS.READ} a={PAGES.COMPANIES}>
           <NavLink className={getLinkClass} to="/company">
             Company
           </NavLink>
         </Can>
-        <Can I={ACTIONS.READ} a={SUBJECTS.ROLES}>
+        <Can I={ACTIONS.READ} a={PAGES.ROLES}>
           <NavLink className={getLinkClass} to="/roles">
             RolePagePermission
           </NavLink>

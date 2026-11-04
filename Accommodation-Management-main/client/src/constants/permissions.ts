@@ -5,7 +5,7 @@ export const ACTIONS = {
   DELETE: "Delete",
 } as const;
 
-export const SUBJECTS = {
+export const PAGES = {
   DASHBOARD: "Dashboard",
   COMPANIES: "Companies",
   USERS: "Users",

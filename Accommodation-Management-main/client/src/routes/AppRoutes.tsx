@@ -1,6 +1,6 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { Can } from "@casl/react";
-import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { ACTIONS, PAGES } from "../constants/permissions";
 import DashboardLayout from "../layouts/DashboardLayout";
 import HomePage from "../pages/HomePage";
 import { RolePagePermissionPage } from "../pages/RolePagePermissionPage";
@@ -24,7 +24,7 @@ const routes = createBrowserRouter([
       {
         path: "/",
         element: (
-          <Can I={ACTIONS.READ} a={SUBJECTS.DASHBOARD}>
+          <Can I={ACTIONS.READ} a={PAGES.DASHBOARD}>
             <HomePage />
           </Can>
         ),
@@ -32,7 +32,7 @@ const routes = createBrowserRouter([
       {
         path: "/bookings",
         element: (
-          <Can I={ACTIONS.READ} a={SUBJECTS.BOOKINGS}>
+          <Can I={ACTIONS.READ} a={PAGES.BOOKINGS}>
             <BookingPage />
           </Can>
         ),
@@ -40,7 +40,7 @@ const routes = createBrowserRouter([
       {
         path: "/customers",
         element: (
-          <Can I={ACTIONS.READ} a={SUBJECTS.CUSTOMERS}>
+          <Can I={ACTIONS.READ} a={PAGES.CUSTOMERS}>
             <CustomerPage />
           </Can>
         ),
@@ -48,7 +48,7 @@ const routes = createBrowserRouter([
       {
         path: "/accommodation",
         element: (
-          <Can I={ACTIONS.READ} a={SUBJECTS.ACCOMMODATIONS}>
+          <Can I={ACTIONS.READ} a={PAGES.ACCOMMODATIONS}>
             <AccommodationPage />
           </Can>
         ),
@@ -60,7 +60,7 @@ const routes = createBrowserRouter([
       {
         path: "/users",
         element: (
-          <Can I={ACTIONS.READ} a={SUBJECTS.USERS}>
+          <Can I={ACTIONS.READ} a={PAGES.USERS}>
             <UserPage />
           </Can>
         ),
@@ -68,7 +68,7 @@ const routes = createBrowserRouter([
       {
         path: "/company",
         element: (
-          <Can I={ACTIONS.READ} a={SUBJECTS.COMPANIES}>
+          <Can I={ACTIONS.READ} a={PAGES.COMPANIES}>
             <CompanyPage />
           </Can>
         ),
@@ -76,7 +76,7 @@ const routes = createBrowserRouter([
       {
         path: "/roles",
         element: (
-          <Can I={ACTIONS.READ} a={SUBJECTS.ROLES}>
+          <Can I={ACTIONS.READ} a={PAGES.ROLES}>
             <RolePagePermissionPage />
           </Can>
         ),

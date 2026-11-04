@@ -2,16 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { api } from "../lib/api";
 import { Can } from "@casl/react";
-import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { ACTIONS, PAGES } from "../constants/permissions";
 import { Toast } from "primereact/toast";
-import { Button } from "@primereact/ui/button";
-import { InputText } from "@primereact/ui/inputtext";
+import { Button } from '@primereact/ui/button';
+import { Dialog } from '@primereact/ui/dialog';
+import { InputText } from '@primereact/ui/inputtext';
+import { Label } from '@primereact/ui/label';
 import type {
   AccommodationLocation,
   AccommodationType,
 } from "../types/accommodation";
 import type { BookingStatus, PaymentMethod, RoomType } from "../types/master";
 import "../styles/MasterSetting.css";
+import type {  PaymentStatus } from "../types/payments";
 
 function MasterSettingPage() {
   const toast = useRef<Toast>(null);
@@ -27,6 +30,17 @@ function MasterSettingPage() {
   const [roomCategory, setRoomCategory] = useState("");
   const [bookingStatus, setBookingStatus] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
+  const [editCity,setEditCity]=useState("");
+  const [editState,setEditState]=useState("");
+  const[editId,setEditId]=useState<number|null>(null);
+const [editPropertyType,setEditPropertyType]=useState("")
+const [editAccommodationId,setAccommodationId]=useState<number|null>(null)
+const [editBookingStatusId,setEditBookingStatusId]=useState<number|null>(null)
+const [editBookingStatustype,setEditBookingStatustype]=useState("")
+const[editRoomCategorytype,setEditRoomCategorytype]=useState("")
+const [editRoomCategoryId,setEditRoomCategoryId]=useState<number|null>(null)
+const [editPaymentStatusId,setEditPaymentStatusId]=useState<number|null>(null)
+const[editPaymentStatustype,setEditPaymentStatustype]=useState("")
 
   const showError = (error: unknown) => {
     if (axios.isAxiosError(error)) {
@@ -115,38 +129,14 @@ function MasterSettingPage() {
     }
   };
 
-  const editLocation = async (location: AccommodationLocation) => {
-    const newCity = prompt("Enter city", location.city);
-    const newState = prompt("Enter state", location.state);
-    if (!newCity || !newState) {
-      return;
-    }
-    try {
-      await api.patch(
-        `/location/${location.location_id}`,
-        {
-          city: newCity.trim(),
-          state: newState.trim(),
-        },
-      );
-      loadData();
-    } catch (error) {
-      showError(error);
-    }
+  const setEditLocationData = async (location: AccommodationLocation) => {
+    setEditCity(location.city)
+    setEditState(location.state)
+    setEditId(location?.location_id)
+
   };
 
-  const editName = async (url: string, oldName: string) => {
-    const newName = prompt("Enter new name", oldName);
-    if (!newName || newName.trim() === "") {
-      return;
-    }
-    try {
-      await api.patch(url, { name: newName.trim() });
-      loadData();
-    } catch (error) {
-      showError(error);
-    }
-  };
+ 
 
   const deleteItem = async (url: string) => {
     if (!confirm("Are you sure you want to delete this?")) {
@@ -158,8 +148,105 @@ function MasterSettingPage() {
     } catch (error) {
       showError(error);
     }
-  };
+  }
+const  handleEditSave=async()=>{
+  try {
+      await api.patch(
+        `/location/${editId}`,
+        {
+          city: editCity.trim(),
+          state: editState.trim(),
+        },
+      );
+      loadData();
+    } catch (error) {
+      showError(error);
+    }
 
+}
+
+const handleEditPropertySave=async()=>{
+   try {
+      await api.patch(
+        `/accommodationtype/${editAccommodationId}`,
+        {
+          name: editPropertyType.trim(),
+        },
+      );
+      loadData();
+    } catch (error) {
+      showError(error);
+    }
+
+}
+const handleEditRoomCategorySave=async()=>{
+   try {
+      await api.patch(
+        `/roomtype/${editRoomCategoryId}`,
+        {
+          name: editRoomCategorytype.trim(),
+        },
+      );
+      loadData();
+    } catch (error) {
+      showError(error);
+    }
+}
+
+
+const handleEditBookingStatusSave=async()=>{
+   try {
+      await api.patch(
+        `/bookingstatus/${editBookingStatusId}`,
+        {
+          name:editBookingStatustype.trim(),
+        },
+      );
+      loadData();
+    } catch (error) {
+      showError(error);  
+    }
+}
+
+
+const handleEditPaymentStatusSave=async()=>{
+   try {
+      await api.patch(
+        `/payment-methods/${editPaymentStatusId}`,
+        {
+          name:editPaymentStatustype.trim(),
+        },
+      );
+      loadData();
+    } catch (error) {
+      showError(error);  
+    }
+}
+
+const handleEditPropertyType=(propertytype:AccommodationType)=>{
+  setEditPropertyType(propertytype.name)
+  setAccommodationId(propertytype.accommodation_type_id)
+  console.log(propertytype.name,"g")
+  console.log(editAccommodationId,"f")
+  
+}
+
+const handleEditRoomCategory=(roomtype:RoomType)=>{
+  setEditRoomCategorytype(roomtype.name)
+  setEditRoomCategoryId(roomtype.room_type_id)
+}
+
+const handleEditBookingStatus=(BookingStatus:BookingStatus)=>{
+  setEditBookingStatustype(BookingStatus.name)
+  setEditBookingStatusId(BookingStatus.status_id)
+}
+
+const handleEditPaymentStatus=(PaymentStatus:PaymentStatus)=>{
+  setEditPaymentStatustype(PaymentStatus.name)
+    setEditPaymentStatusId(PaymentStatus.payment_method_id)
+
+}
+console.log(editPropertyType)
   return (
     <main className="master-settings">
       <Toast ref={toast} />
@@ -167,10 +254,10 @@ function MasterSettingPage() {
       <p className="master-description">Dynamic Lookup Management </p>
 
       <div className="master-settings-grid">
-        <Can I={ACTIONS.READ} a={SUBJECTS.LOCATIONS}>
+        <Can I={ACTIONS.READ} a={PAGES.LOCATIONS}>
           <section className="master-card">
             <h2>1. Locations</h2>
-            <Can I={ACTIONS.CREATE} a={SUBJECTS.LOCATIONS}>
+            <Can I={ACTIONS.CREATE} a={PAGES.LOCATIONS}>
               <div className="master-input-row">
                 <InputText
                   className="master-input"
@@ -195,16 +282,54 @@ function MasterSettingPage() {
               {locations.map((location) => (
                 <span className="master-chip" key={location.location_id}>
                   {location.city}, {location.state}
-                  <Can I={ACTIONS.UPDATE} a={SUBJECTS.LOCATIONS}>
-                    <img
+                  <Can I={ACTIONS.UPDATE} a={PAGES.LOCATIONS}>
+                    
+ <div className="flex justify-center">
+            <Dialog.Root>
+                <Dialog.Trigger ><img
                       src="edit.svg"
-                      alt=""
+                      alt="edit"
                       width="14"
                       height="14"
-                      onClick={() => editLocation(location)}
+                      onClick={() => setEditLocationData(location)}
                     />
+</Dialog.Trigger>
+                <Dialog.Portal>
+                    <Dialog.Backdrop />
+                    <Dialog.Positioner>
+                        <Dialog.Popup style={{ width: '24rem' }}>
+                            <Dialog.Header>
+                                <Dialog.Title>Edit Profile</Dialog.Title>
+                                <Dialog.HeaderActions>
+                                    
+                                </Dialog.HeaderActions>
+                            </Dialog.Header>
+                            <Dialog.Content>
+                                <div className="flex flex-col gap-4">
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="name">Enter the City Name</Label>
+                                        <InputText id="name" defaultValue={editCity} onChange={(e:React.ChangeEvent<HTMLInputElement>)=>setEditCity(e.target.value)} data-autofocus />
+                                    </div>
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="email">Enter the State</Label>
+                                        <InputText id="email" defaultValue={editState} onChange={(e:React.ChangeEvent<HTMLInputElement>)=>setEditState(e.target.value)} value={editState} />
+                                    </div>
+                                </div>
+                            </Dialog.Content>
+                            <Dialog.Footer>
+                                <Dialog.Close as={Button} severity="secondary" variant="outlined">
+                                    Cancel
+                                </Dialog.Close>
+                                <Dialog.Close as={Button} onClick={()=>handleEditSave()}>Save</Dialog.Close>
+                            </Dialog.Footer>
+                        </Dialog.Popup>
+                    </Dialog.Positioner>
+                </Dialog.Portal>
+            </Dialog.Root>
+        </div>
+
                   </Can>
-                  <Can I={ACTIONS.DELETE} a={SUBJECTS.LOCATIONS}>
+                  <Can I={ACTIONS.DELETE} a={PAGES.LOCATIONS}>
                     <img
                       src="delete.svg"
                       alt=""
@@ -223,10 +348,10 @@ function MasterSettingPage() {
           </section>
         </Can>
 
-        <Can I={ACTIONS.READ} a={SUBJECTS.ACCOMMODATION_TYPES}>
+        <Can I={ACTIONS.READ} a={PAGES.ACCOMMODATION_TYPES}>
           <section className="master-card">
             <h2>2. Property Types</h2>
-            <Can I={ACTIONS.CREATE} a={SUBJECTS.ACCOMMODATION_TYPES}>
+            <Can I={ACTIONS.CREATE} a={PAGES.ACCOMMODATION_TYPES}>
               <div className="master-input-row">
                 <InputText
                   className="master-input"
@@ -255,21 +380,50 @@ function MasterSettingPage() {
                   key={type.accommodation_type_id}
                 >
                   {type.name}
-                  <Can I={ACTIONS.UPDATE} a={SUBJECTS.ACCOMMODATION_TYPES}>
-                    <img
+                  <Can I={ACTIONS.UPDATE} a={PAGES.ACCOMMODATION_TYPES}>
+                  
+                    <div className="flex justify-center">
+            <Dialog.Root>
+                <Dialog.Trigger ><img
                       src="edit.svg"
-                      alt=""
+                      alt="edit"
                       width="14"
                       height="14"
-                      onClick={() =>
-                        editName(
-                          `/accommodationtype/${type.accommodation_type_id}`,
-                          type.name,
-                        )
-                      }
+                      onClick={() => handleEditPropertyType(type)}
                     />
+</Dialog.Trigger>
+                <Dialog.Portal>
+                    <Dialog.Backdrop />
+                    <Dialog.Positioner>
+                        <Dialog.Popup style={{ width: '24rem' }}>
+                            <Dialog.Header>
+                                <Dialog.Title>Edit Profile</Dialog.Title>
+                                <Dialog.HeaderActions>
+                                    
+                                </Dialog.HeaderActions>
+                            </Dialog.Header>
+                            <Dialog.Content>
+                                <div className="flex flex-col gap-4">
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="name">Enter the Property Name</Label>
+                                        <InputText id="name" defaultValue={editPropertyType} onChange={(e:React.ChangeEvent<HTMLInputElement>)=>setEditPropertyType(e.target.value)} data-autofocus />
+                                    </div>
+                                   
+                                </div>
+                            </Dialog.Content>
+                            <Dialog.Footer>
+                                <Dialog.Close as={Button} severity="secondary" variant="outlined">
+                                    Cancel
+                                </Dialog.Close>
+                                <Dialog.Close as={Button} onClick={()=>handleEditPropertySave()}>Save</Dialog.Close>
+                            </Dialog.Footer>
+                        </Dialog.Popup>
+                    </Dialog.Positioner>
+                </Dialog.Portal>
+            </Dialog.Root>
+        </div>
                   </Can>
-                  <Can I={ACTIONS.DELETE} a={SUBJECTS.ACCOMMODATION_TYPES}>
+                  <Can I={ACTIONS.DELETE} a={PAGES.ACCOMMODATION_TYPES}>
                     <img
                       src="delete.svg"
                       alt=""
@@ -288,10 +442,10 @@ function MasterSettingPage() {
           </section>
         </Can>
 
-        <Can I={ACTIONS.READ} a={SUBJECTS.ROOM_TYPES}>
+        <Can I={ACTIONS.READ} a={PAGES.ROOM_TYPES}>
           <section className="master-card">
             <h2>3. Room Categories</h2>
-            <Can I={ACTIONS.CREATE} a={SUBJECTS.ROOM_TYPES}>
+            <Can I={ACTIONS.CREATE} a={PAGES.ROOM_TYPES}>
               <div className="master-input-row">
                 <InputText
                   className="master-input"
@@ -314,21 +468,50 @@ function MasterSettingPage() {
               {roomCategories.map((room) => (
                 <span className="master-chip" key={room.room_type_id}>
                   {room.name}
-                  <Can I={ACTIONS.UPDATE} a={SUBJECTS.ROOM_TYPES}>
-                    <img
+                  <Can I={ACTIONS.UPDATE} a={PAGES.ROOM_TYPES}>
+                 
+                    <div className="flex justify-center">
+            <Dialog.Root>
+                <Dialog.Trigger ><img
                       src="edit.svg"
-                      alt=""
+                      alt="edit"
                       width="14"
                       height="14"
-                      onClick={() =>
-                        editName(
-                          `/roomtype/${room.room_type_id}`,
-                          room.name,
-                        )
-                      }
+                      onClick={() => handleEditRoomCategory(room)}
                     />
+</Dialog.Trigger>
+                <Dialog.Portal>
+                    <Dialog.Backdrop />
+                    <Dialog.Positioner>
+                        <Dialog.Popup style={{ width: '24rem' }}>
+                            <Dialog.Header>
+                                <Dialog.Title>Edit Profile</Dialog.Title>
+                                <Dialog.HeaderActions>
+                                    
+                                </Dialog.HeaderActions>
+                            </Dialog.Header>
+                            <Dialog.Content>
+                                <div className="flex flex-col gap-4">
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="name">Enter the City Name</Label>
+                                        <InputText id="name" defaultValue={editRoomCategorytype} onChange={(e:React.ChangeEvent<HTMLInputElement>)=>setEditRoomCategorytype(e.target.value)} data-autofocus />
+                                    </div>
+                                   
+                                </div>
+                            </Dialog.Content>
+                            <Dialog.Footer>
+                                <Dialog.Close as={Button} severity="secondary" variant="outlined">
+                                    Cancel
+                                </Dialog.Close>
+                                <Dialog.Close as={Button} onClick={()=>handleEditRoomCategorySave()}>Save</Dialog.Close>
+                            </Dialog.Footer>
+                        </Dialog.Popup>
+                    </Dialog.Positioner>
+                </Dialog.Portal>
+            </Dialog.Root>
+        </div>
                   </Can>
-                  <Can I={ACTIONS.DELETE} a={SUBJECTS.ROOM_TYPES}>
+                  <Can I={ACTIONS.DELETE} a={PAGES.ROOM_TYPES}>
                     <img
                       src="delete.svg"
                       alt=""
@@ -347,10 +530,10 @@ function MasterSettingPage() {
           </section>
         </Can>
 
-        <Can I={ACTIONS.READ} a={SUBJECTS.BOOKING_STATUSES}>
+        <Can I={ACTIONS.READ} a={PAGES.BOOKING_STATUSES}>
           <section className="master-card">
             <h2>4. Booking Status</h2>
-            <Can I={ACTIONS.CREATE} a={SUBJECTS.BOOKING_STATUSES}>
+            <Can I={ACTIONS.CREATE} a={PAGES.BOOKING_STATUSES}>
               <div className="master-input-row">
                 <InputText
                   className="master-input"
@@ -376,21 +559,49 @@ function MasterSettingPage() {
               {bookingStatuses.map((status) => (
                 <span className="master-chip" key={status.status_id}>
                   {status.name}
-                  <Can I={ACTIONS.UPDATE} a={SUBJECTS.BOOKING_STATUSES}>
-                    <img
+                  <Can I={ACTIONS.UPDATE} a={PAGES.BOOKING_STATUSES}>
+                         <div className="flex justify-center">
+            <Dialog.Root>
+                <Dialog.Trigger ><img
                       src="edit.svg"
-                      alt=""
+                      alt="edit"
                       width="14"
                       height="14"
-                      onClick={() =>
-                        editName(
-                          `/bookingstatus/${status.status_id}`,
-                          status.name,
-                        )
-                      }
+                      onClick={() => handleEditBookingStatus(status)}
                     />
+</Dialog.Trigger>
+                <Dialog.Portal>
+                    <Dialog.Backdrop />
+                    <Dialog.Positioner>
+                        <Dialog.Popup style={{ width: '24rem' }}>
+                            <Dialog.Header>
+                                <Dialog.Title>Edit Profile</Dialog.Title>
+                                <Dialog.HeaderActions>
+                                    
+                                </Dialog.HeaderActions>
+                            </Dialog.Header>
+                            <Dialog.Content>
+                                <div className="flex flex-col gap-4">
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="name">Enter the City Name</Label>
+                                        <InputText id="name" defaultValue={editBookingStatustype} onChange={(e:React.ChangeEvent<HTMLInputElement>)=>setEditBookingStatustype(e.target.value)} data-autofocus />
+                                    </div>
+                                   
+                                </div>
+                            </Dialog.Content>
+                            <Dialog.Footer>
+                                <Dialog.Close as={Button} severity="secondary" variant="outlined">
+                                    Cancel
+                                </Dialog.Close>
+                                <Dialog.Close as={Button} onClick={()=>handleEditBookingStatusSave()}>Save</Dialog.Close>
+                            </Dialog.Footer>
+                        </Dialog.Popup>
+                    </Dialog.Positioner>
+                </Dialog.Portal>
+            </Dialog.Root>
+        </div>
                   </Can>
-                  <Can I={ACTIONS.DELETE} a={SUBJECTS.BOOKING_STATUSES}>
+                  <Can I={ACTIONS.DELETE} a={PAGES.BOOKING_STATUSES}>
                     <img
                       src="delete.svg"
                       alt=""
@@ -409,10 +620,10 @@ function MasterSettingPage() {
           </section>
         </Can>
 
-        <Can I={ACTIONS.READ} a={SUBJECTS.PAYMENT_METHODS}>
+        <Can I={ACTIONS.READ} a={PAGES.PAYMENT_METHODS}>
           <section className="master-card">
             <h2>5. Payment Methods</h2>
-            <Can I={ACTIONS.CREATE} a={SUBJECTS.PAYMENT_METHODS}>
+            <Can I={ACTIONS.CREATE} a={PAGES.PAYMENT_METHODS}>
               <div className="master-input-row">
                 <InputText
                   className="master-input"
@@ -441,21 +652,49 @@ function MasterSettingPage() {
                   key={method.payment_method_id}
                 >
                   {method.name}
-                  <Can I={ACTIONS.UPDATE} a={SUBJECTS.PAYMENT_METHODS}>
-                    <img
+                  <Can I={ACTIONS.UPDATE} a={PAGES.PAYMENT_METHODS}>
+                   <div className="flex justify-center">
+            <Dialog.Root>
+                <Dialog.Trigger ><img
                       src="edit.svg"
-                      alt=""
+                      alt="edit"
                       width="14"
                       height="14"
-                      onClick={() =>
-                        editName(
-                          `/payment-methods/${method.payment_method_id}`,
-                          method.name,
-                        )
-                      }
+                      onClick={() => handleEditPaymentStatus(method)}
                     />
+</Dialog.Trigger>
+                <Dialog.Portal>
+                    <Dialog.Backdrop />
+                    <Dialog.Positioner>
+                        <Dialog.Popup style={{ width: '24rem' }}>
+                            <Dialog.Header>
+                                <Dialog.Title>Edit Profile</Dialog.Title>
+                                <Dialog.HeaderActions>
+                                    
+                                </Dialog.HeaderActions>
+                            </Dialog.Header>
+                            <Dialog.Content>
+                                <div className="flex flex-col gap-4">
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="name">Enter the City Name</Label>
+                                        <InputText id="name" defaultValue={editPaymentStatustype} onChange={(e:React.ChangeEvent<HTMLInputElement>)=>setEditPaymentStatustype(e.target.value)} data-autofocus />
+                                    </div>
+                                   
+                                </div>
+                            </Dialog.Content>
+                            <Dialog.Footer>
+                                <Dialog.Close as={Button} severity="secondary" variant="outlined">
+                                    Cancel
+                                </Dialog.Close>
+                                <Dialog.Close as={Button} onClick={()=>handleEditPaymentStatusSave()}>Save</Dialog.Close>
+                            </Dialog.Footer>
+                        </Dialog.Popup>
+                    </Dialog.Positioner>
+                </Dialog.Portal>
+            </Dialog.Root>
+        </div>
                   </Can>
-                  <Can I={ACTIONS.DELETE} a={SUBJECTS.PAYMENT_METHODS}>
+                  <Can I={ACTIONS.DELETE} a={PAGES.PAYMENT_METHODS}>
                     <img
                       src="delete.svg"
                       alt=""

@@ -8,7 +8,7 @@ import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { api } from "../lib/api";
 import { Can } from "@casl/react";
-import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { ACTIONS, PAGES } from "../constants/permissions";
 import { Toast } from "primereact/toast";
 import type { Company } from "../types/company";
 
@@ -105,6 +105,7 @@ const CompanyPage = () => {
     setEditCompany((prev) => prev && { ...prev, [id]: value });
   };
 
+
   useEffect(() => {
     fetchCompanies();
   }, []);
@@ -112,7 +113,7 @@ const CompanyPage = () => {
     <>
       <Toast ref={toast} />
       <div className="flex justify-center">
-        <Can I={ACTIONS.CREATE} a={SUBJECTS.COMPANIES}>
+        <Can I={ACTIONS.CREATE} a={PAGES.COMPANIES}>
           <Dialog.Root>
             <Dialog.Trigger as={Button} className="add_users_btn">
               Add Company
@@ -129,8 +130,8 @@ const CompanyPage = () => {
                       <div className="flex flex-col gap-1.5">
                         <Label htmlFor="name">Enter the Company Name</Label>
                         <InputText
-                          style={{ width: 300 }}
-                          id="name"
+className="w-3"
+                        id="name"
                           data-autofocus
                           pt-root-onChange={handleInputChange}
                         />
@@ -181,11 +182,7 @@ const CompanyPage = () => {
       <div>
         <ul>
           <table
-            style={{
-              width: "100%",
-              borderCollapse: "collapse",
-              background: "#fff",
-            }}
+            className="company-table"
           >
             <thead>
               <tr>
@@ -203,7 +200,7 @@ const CompanyPage = () => {
                   <td className="userpagetext">{curr.industry}</td>
                   <td>
                     <span className="flex justify-center gap-2 btn_space">
-                      <Can I={ACTIONS.UPDATE} a={SUBJECTS.COMPANIES}>
+                      <Can I={ACTIONS.UPDATE} a={PAGES.COMPANIES}>
                         <Dialog.Root>
                           <Dialog.Trigger
                             className="btn"
@@ -244,7 +241,7 @@ const CompanyPage = () => {
                                         Enter the Address
                                       </Label>
                                       <InputText
-                                        style={{ width: 300 }}
+                                        className='w-10'
                                         id="address"
                                         pt-root-onChange={handleEditInputChange}
                                         defaultValue={curr.address}
@@ -285,7 +282,7 @@ const CompanyPage = () => {
                           </Dialog.Portal>
                         </Dialog.Root>
                       </Can>
-                      <Can I={ACTIONS.DELETE} a={SUBJECTS.COMPANIES}>
+                      <Can I={ACTIONS.DELETE} a={PAGES.COMPANIES}>
                         <div className="flex justify-center">
                           <Dialog.Root>
                             <Dialog.Trigger>

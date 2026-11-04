@@ -8,7 +8,7 @@ import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { api } from "../lib/api";
 import { Can } from "@casl/react";
-import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { ACTIONS, PAGES } from "../constants/permissions";
 import { Toast } from "primereact/toast";
 import type { Booking } from "../types/booking";
 import type { Customer } from "../types/customer";
@@ -126,8 +126,8 @@ const CustomerPage = () => {
     fetchCustomers();
   }, []);
 
-  const filteredCustomers = customers.filter((curr) =>
-    (curr.name + " " + curr.email + " " + curr.phone)
+  const filteredCustomers = customers.filter((filteredcustomer) =>
+    (filteredcustomer.name + " " + filteredcustomer.email + " " + filteredcustomer.phone)
       .toLowerCase()
       .includes(search.toLowerCase()),
   );
@@ -136,7 +136,7 @@ const CustomerPage = () => {
     <>
       <Toast ref={toast} />
       <div className="flex justify-center">
-        <Can I={ACTIONS.CREATE} a={SUBJECTS.CUSTOMERS}>
+        <Can I={ACTIONS.CREATE} a={PAGES.CUSTOMERS}>
           <Dialog.Root>
             <Dialog.Trigger
               as={Button}
@@ -222,11 +222,7 @@ const CustomerPage = () => {
 
       <div>
         <table
-          style={{
-            width: "100%",
-            borderCollapse: "collapse",
-            background: "#fff",
-          }}
+   className="Customer-table"
         >
           <thead>
             <tr>
@@ -242,18 +238,18 @@ const CustomerPage = () => {
                 <td colSpan={4}>No customers found.</td>
               </tr>
             )}
-            {filteredCustomers.map((curr) => (
-              <tr key={curr.customer_id}>
-                <td className="userpagetext">{curr.name}</td>
-                <td className="userpagetext">{curr.email}</td>
-                <td className="userpagetext">{curr.phone}</td>
+            {filteredCustomers.map((customer) => (
+              <tr key={customer.customer_id}>
+                <td className="userpagetext">{customer.name}</td>
+                <td className="userpagetext">{customer.email}</td>
+                <td className="userpagetext">{customer.phone}</td>
 
                 <td>
                   <span className="flex justify-center gap-2 btn_space">
                     <Dialog.Root>
                       <Dialog.Trigger
                         className="link-button"
-                        onClick={() => handleHistoryClick(curr.customer_id)}
+                        onClick={() => handleHistoryClick(customer.customer_id)}
                       >
                         History
                       </Dialog.Trigger>
@@ -263,7 +259,7 @@ const CustomerPage = () => {
                           <Dialog.Popup style={{ width: "40rem" }}>
                             <Dialog.Header>
                               <Dialog.Title>
-                                Booking History - {curr.name}
+                                Booking History - {customer.name}
                               </Dialog.Title>
                             </Dialog.Header>
                             <Dialog.Content>
@@ -304,11 +300,11 @@ const CustomerPage = () => {
                       </Dialog.Portal>
                     </Dialog.Root>
 
-                    <Can I={ACTIONS.UPDATE} a={SUBJECTS.CUSTOMERS}>
+                    <Can I={ACTIONS.UPDATE} a={PAGES.CUSTOMERS}>
                       <Dialog.Root>
                         <Dialog.Trigger
                           className="btn"
-                          onClick={() => handleEditClick(curr)}
+                          onClick={() => handleEditClick(customer)}
                         >
                           <img
                             src="edit.svg"
@@ -408,7 +404,7 @@ const CustomerPage = () => {
                       </Dialog.Root>
                     </Can>
 
-                    <Can I={ACTIONS.DELETE} a={SUBJECTS.CUSTOMERS}>
+                    <Can I={ACTIONS.DELETE} a={PAGES.CUSTOMERS}>
                       <div className="flex justify-center">
                         <Dialog.Root>
                           <Dialog.Trigger>

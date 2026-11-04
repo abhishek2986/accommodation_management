@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import { IsEmail, IsInt, IsNotEmpty, IsString, Max, Min } from 'class-validator';
 
 export class CreateCustomerDto {
   @IsString()
@@ -6,9 +6,11 @@ export class CreateCustomerDto {
   name: string;
 
   @IsEmail()
+  @IsNotEmpty()
   email: string;
 
   @IsString()
   @IsNotEmpty()
+  @Max(10)
   phone: string;
 }

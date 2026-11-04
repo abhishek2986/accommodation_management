@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { Can } from "@casl/react";
-import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { ACTIONS, PAGES } from "../constants/permissions";
 import type { DashboardData } from "../types/dashboard";
 import "../styles/App.css";
 
@@ -32,19 +32,19 @@ function HomePage() {
       <h1>Dashboard</h1>
 
       <div className="dashboard-cards">
-        <Can I={ACTIONS.READ} a={SUBJECTS.ACCOMMODATIONS}>
+        <Can I={ACTIONS.READ} a={PAGES.ACCOMMODATIONS}>
           <div className="dashboard-card">
             <p>Total Accommodations</p>
             <h2>{dashboard.totalAccommodations}</h2>
           </div>
         </Can>
-        <Can I={ACTIONS.READ} a={SUBJECTS.CUSTOMERS}>
+        <Can I={ACTIONS.READ} a={PAGES.CUSTOMERS}>
           <div className="dashboard-card">
             <p>Total Customers</p>
             <h2>{dashboard.totalCustomers}</h2>
           </div>
         </Can>
-        <Can I={ACTIONS.READ} a={SUBJECTS.BOOKINGS}>
+        <Can I={ACTIONS.READ} a={PAGES.BOOKINGS}>
           <div className="dashboard-card">
             <p>Total Bookings</p>
             <h2>{dashboard.totalBookings}</h2>
@@ -52,7 +52,7 @@ function HomePage() {
         </Can>
       </div>
 
-      <Can I={ACTIONS.READ} a={SUBJECTS.BOOKINGS}>
+      <Can I={ACTIONS.READ} a={PAGES.BOOKINGS}>
         <h3 className="section-title">Booking Status Overview</h3>
         <div className="dashboard-cards">
           {dashboard.statusOverview.map((curr) => (

@@ -90,7 +90,7 @@ export class CustomerService {
   ) {
     await this.findOne(id, companyid);
     try {
-      return await this.customerRepository.update(id, updateCustomerDto);
+      return await this.customerRepository.update(+id, updateCustomerDto);
     } catch (error) {
       throw new BadRequestException(
         'This email is already used by another customer',

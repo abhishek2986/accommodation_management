@@ -3,7 +3,7 @@ import type { ChangeEvent } from "react";
 import axios from "axios";
 import { api } from "../lib/api";
 import { Can } from "@casl/react";
-import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { ACTIONS, PAGES } from "../constants/permissions";
 import { Button } from "@primereact/ui/button";
 import { Dialog } from "@primereact/ui/dialog";
 import { InputText } from "@primereact/ui/inputtext";
@@ -90,7 +90,7 @@ function BookingPage() {
       toast.current?.show({
         severity: "error",
         summary: "Error",
-        detail: error.response?.data.message ?? "Something went wrong",
+        detail: error.response?.data.message ,
       });
     }
   };
@@ -280,7 +280,7 @@ function BookingPage() {
 
       <header className="user-page-header">
         <h1>Bookings</h1>
-        <Can I={ACTIONS.CREATE} a={SUBJECTS.BOOKINGS}>
+        <Can I={ACTIONS.CREATE} a={PAGES.BOOKINGS}>
           <Button
             onClick={() => {
               resetForm();
@@ -340,7 +340,7 @@ function BookingPage() {
                       >
                         View
                       </button>
-                      <Can I={ACTIONS.UPDATE} a={SUBJECTS.BOOKINGS}>
+                      <Can I={ACTIONS.UPDATE} a={PAGES.BOOKINGS}>
                         <img
                           src="edit.svg"
                           alt="edit"
@@ -357,7 +357,7 @@ function BookingPage() {
                           </button>
                         )}
                       </Can>
-                      <Can I={ACTIONS.DELETE} a={SUBJECTS.BOOKINGS}>
+                      <Can I={ACTIONS.DELETE} a={PAGES.BOOKINGS}>
                         <img
                           src="delete.svg"
                           alt="delete"
@@ -375,7 +375,6 @@ function BookingPage() {
         </table>
       </div>
 
-      {/* Add / Edit booking */}
       <Dialog.Root
         open={isDialogOpen}
         onOpenChange={(event: { value?: boolean }) => {

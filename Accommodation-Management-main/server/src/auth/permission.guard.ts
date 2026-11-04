@@ -10,10 +10,6 @@ import { CompanyHasUser } from '../company-has-user/entities/company-has-user.en
 import { RolePagePermission } from '../rolepagepermission/entities/rolepagepermission.entity';
 import { ActionNames, CompanyPages, PageNames } from '../utils/constants';
 
-// Runs after AuthGuard('jwt'), so req.user is the logged in user.
-// It checks:
-// 1. the user belongs to the selected company (companyid header)
-// 2. the user's role in that company has permission for this page and action
 @Injectable()
 export class PermissionGuard implements CanActivate {
   constructor(

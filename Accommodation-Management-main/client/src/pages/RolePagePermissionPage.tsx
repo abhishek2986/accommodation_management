@@ -6,7 +6,7 @@ import { Button } from "@primereact/ui/button";
 import { Dialog } from "@primereact/ui/dialog";
 import { InputText } from "@primereact/ui/inputtext";
 import { Can } from "@casl/react";
-import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { ACTIONS, PAGES } from "../constants/permissions";
 import { Toast } from "primereact/toast";
 import type {
   Page,
@@ -62,7 +62,7 @@ export const RolePagePermissionPage = () => {
         toast.current?.show({
           severity: "error",
           summary: "Error",
-          detail: error.response?.data.message ?? "Something went wrong",
+          detail: error.response?.data.message,
           life: 3000,
         });
       }
@@ -78,7 +78,7 @@ export const RolePagePermissionPage = () => {
         toast.current?.show({
           severity: "error",
           summary: "Error",
-          detail: error.response?.data.message ?? "Something went wrong",
+          detail: error.response?.data.message,
           life: 3000,
         });
       }
@@ -164,7 +164,7 @@ export const RolePagePermissionPage = () => {
     <>
       <Toast ref={toast} />
       <div className="flex justify-center">
-        <Can I={ACTIONS.CREATE} a={SUBJECTS.ROLES}>
+        <Can I={ACTIONS.CREATE} a={PAGES.ROLES}>
           <Dialog.Root>
             <Dialog.Trigger as={Button} className="add_users_btn">
               Add Role
@@ -211,11 +211,7 @@ export const RolePagePermissionPage = () => {
 
       <div className="role_p_p_table">
         <table
-          style={{
-            width: "25%",
-            borderCollapse: "collapse",
-            background: "#fff",
-          }}
+       className="rolepagepermission_table"
         >
           <thead>
             <tr>
@@ -232,7 +228,7 @@ export const RolePagePermissionPage = () => {
                   <td>{role.role_id}</td>
                   <td>{role.role_Name}</td>
                   <td className="rolepagepermission_btn">
-                    <Can I={ACTIONS.DELETE} a={SUBJECTS.ROLES}>
+                    <Can I={ACTIONS.DELETE} a={PAGES.ROLES}>
                       <div className="flex justify-center">
                         <Dialog.Root>
                           <Dialog.Trigger>
@@ -309,7 +305,7 @@ export const RolePagePermissionPage = () => {
                             </Dialog.Header>
                             <Dialog.Content>
                               <div className="flex flex-col gap-4">
-                                <table>
+                                <table className="rolepagepermision">
                                   <thead>
                                     <tr>
                                       <th>Page</th>
@@ -358,7 +354,7 @@ export const RolePagePermissionPage = () => {
                               >
                                 Cancel
                               </Dialog.Close>
-                              <Can I={ACTIONS.UPDATE} a={SUBJECTS.ROLES}>
+                              <Can I={ACTIONS.UPDATE} a={PAGES.ROLES}>
                                 <Dialog.Close
                                   as={Button}
                                   onClick={() => handleSavePermissions()}

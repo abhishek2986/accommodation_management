@@ -10,7 +10,7 @@ import { Label } from "@primereact/ui/label";
 import { ChevronDown } from "@primeicons/react/chevron-down";
 import { Select, type SelectValueChangeEvent } from "@primereact/ui/select";
 import { Can } from "@casl/react";
-import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { ACTIONS, PAGES } from "../constants/permissions";
 import { Toast } from "primereact/toast";
 import type { Company } from "../types/company";
 import type { Role } from "../types/role";
@@ -40,8 +40,7 @@ const UserPage = () => {
   const [roleToAdd, setRoleToAdd] = useState("");
 
   const getRoleId = (role: Role) => role.role_id;
-  const getRoleName = (role?: Role) =>
-    role?.role_Name ?? role?.role_Name ?? "";
+  const getRoleName = (role?: Role) => role?.role_Name ?? role?.role_Name ?? "";
   const getUserId = (user: User) => user.user_id;
 
   const companyRoleOptions = roles
@@ -126,7 +125,7 @@ const UserPage = () => {
         toast.current?.show({
           severity: "error",
           summary: "Error",
-          detail: error.response?.data.message ?? "Something went wrong",
+          detail: error.response?.data.message,
           life: 3000,
         });
       }
@@ -191,7 +190,7 @@ const UserPage = () => {
         toast.current?.show({
           severity: "error",
           summary: "Error",
-          detail: error.response?.data.message ?? "Something went wrong",
+          detail: error.response?.data.message,
           life: 3000,
         });
       }
@@ -210,7 +209,7 @@ const UserPage = () => {
         toast.current?.show({
           severity: "error",
           summary: "Error",
-          detail: error.response?.data.message ?? "Something went wrong",
+          detail: error.response?.data.message,
           life: 3000,
         });
       }
@@ -221,12 +220,13 @@ const UserPage = () => {
     if (user.is_super_admin) return "Super Admin (all companies)";
 
     const companyRoleNames = (user.companyLinks ?? []).map((link) => {
+      const noCompanyLink = `Company #${link.company_id}`;
       const companyName =
         link.company?.name ??
-        companies.find(
+        companies.find( 
           (c) => (c.company_id ?? c.company_id) === link.company_id,
         )?.name ??
-        `Company #${link.company_id}`;
+        noCompanyLink;
 
       const roleName =
         getRoleName(link.role) ||
@@ -243,7 +243,7 @@ const UserPage = () => {
     <>
       <Toast ref={toast} />
       <div className="flex justify-center">
-        <Can I={ACTIONS.CREATE} a={SUBJECTS.USERS}>
+        <Can I={ACTIONS.CREATE} a={PAGES.USERS}>
           <Dialog.Root>
             <Dialog.Trigger
               as={Button}
@@ -390,40 +390,42 @@ const UserPage = () => {
                           </div>
 
                           <ul className="user-access-list">
-                            {Object.entries(companyRoles).map(([companyId, roleId]) => {
-                              const companyName =
-                                companies.find(
-                                  (c) => String(c.company_id) === companyId,
-                                )?.name ?? `Company #${companyId}`;
+                            {Object.entries(companyRoles).map(
+                              ([companyId, roleId]) => {
+                                const companyName =
+                                  companies.find(
+                                    (c) => String(c.company_id) === companyId,
+                                  )?.name ?? `Company #${companyId}`;
 
-                              const roleName =
-                                getRoleName(
-                                  roles.find(
-                                    (r) => String(getRoleId(r)) === roleId,
-                                  ),
-                                ) || `Role #${roleId}`;
+                                const roleName =
+                                  getRoleName(
+                                    roles.find(
+                                      (r) => String(getRoleId(r)) === roleId,
+                                    ),
+                                  ) || `Role #${roleId}`;
 
-                              return (
-                                <li
-                                  key={companyId}
-                                  className="flex justify-between items-center py-1"
-                                >
-                                  <span>
-                                    {companyName} &mdash; {roleName}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const next = { ...companyRoles };
-                                      delete next[companyId];
-                                      setCompanyRoles(next);
-                                    }}
+                                return (
+                                  <li
+                                    key={companyId}
+                                    className="flex justify-between items-center py-1"
                                   >
-                                    Remove
-                                  </button>
-                                </li>
-                              );
-                            })}
+                                    <span>
+                                      {companyName} &mdash; {roleName}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const next = { ...companyRoles };
+                                        delete next[companyId];
+                                        setCompanyRoles(next);
+                                      }}
+                                    >
+                                      Remove
+                                    </button>
+                                  </li>
+                                );
+                              },
+                            )}
                           </ul>
                         </fieldset>
                       )}
@@ -456,11 +458,7 @@ const UserPage = () => {
       <div className="user-table-wrap">
         <table
           className="user-table"
-          style={{
-            width: "100%",
-            borderCollapse: "collapse",
-            background: "#fff",
-          }}
+         
         >
           <thead>
             <tr>
@@ -475,7 +473,7 @@ const UserPage = () => {
               <tr>
                 <td
                   colSpan={4}
-                  style={{ textAlign: "center", padding: "1rem" }}
+                  className="user_row"
                 >
                   No users found.
                 </td>
@@ -488,7 +486,7 @@ const UserPage = () => {
                   <td className="userpagetext">{getUserRoles(curr)}</td>
                   <td>
                     <span className="flex justify-center gap-2 btn_space">
-                      <Can I={ACTIONS.UPDATE} a={SUBJECTS.USERS}>
+                      <Can I={ACTIONS.UPDATE} a={PAGES.USERS}>
                         <Dialog.Root>
                           <Dialog.Trigger
                             className="btn"
@@ -510,7 +508,6 @@ const UserPage = () => {
                                 </Dialog.Header>
                                 <Dialog.Content>
                                   <div className="flex flex-col gap-4">
-                                    {/* Name */}
                                     <div className="flex flex-col gap-1.5">
                                       <Label
                                         htmlFor={`edit-name-${getUserId(curr)}`}
@@ -693,7 +690,8 @@ const UserPage = () => {
                                                   (c) =>
                                                     String(c.company_id) ===
                                                     companyId,
-                                                )?.name ?? `Company #${companyId}`;
+                                                )?.name ??
+                                                `Company #${companyId}`;
 
                                               const roleName =
                                                 getRoleName(
@@ -710,7 +708,8 @@ const UserPage = () => {
                                                   className="flex justify-between items-center py-1"
                                                 >
                                                   <span>
-                                                    {companyName} &mdash; {roleName}
+                                                    {companyName} &mdash;{" "}
+                                                    {roleName}
                                                   </span>
                                                   <button
                                                     type="button"
@@ -759,7 +758,7 @@ const UserPage = () => {
                         </Dialog.Root>
                       </Can>
 
-                      <Can I={ACTIONS.DELETE} a={SUBJECTS.USERS}>
+                      <Can I={ACTIONS.DELETE} a={PAGES.USERS}>
                         <Dialog.Root>
                           <Dialog.Trigger className="btn">
                             <img src="delete.svg" height="27px" alt="Delete" />

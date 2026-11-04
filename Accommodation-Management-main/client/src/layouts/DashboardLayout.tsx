@@ -1,31 +1,36 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
-import axios from "axios";
-import { Navbar } from "./Navbar";
-import { loadPermissions } from "./ability";
+import { api } from "../lib/api";
+import { Toast } from "primereact/toast";
+import { Navbar } from "../components/Navbar";
+import { loadPermissions } from "../lib/ability";
+import type { MeResponse } from "../types/auth";
 
-export function Dashboard() {
+export function DashboardLayout() {
+  const toast = useRef<Toast>(null);
   const [loading, setLoading] = useState(true);
-  const [companyid, setCompanyid] = useState("");
+  const [companyId, setCompanyId] = useState("");
   const navigate = useNavigate();
 
-  const checklogin = async () => {
+  const checkLogin = async () => {
     try {
-      const response = await axios.get("http://localhost:4000/auth/me");
+      const response = await api.get<MeResponse>(
+        "/auth/me",
+      );
       const companies = response.data.companies;
       localStorage.setItem("user", JSON.stringify(response.data.user));
       localStorage.setItem("companies", JSON.stringify(companies));
 
       let id = localStorage.getItem("companyid") || "";
       const found = companies.find(
-        (curr: any) => String(curr.company_id) === id,
+        (curr) => String(curr.company_id) === id,
       );
       if (!found) {
         id = companies.length > 0 ? String(companies[0].company_id) : "";
       }
 
       await loadPermissions(id);
-      setCompanyid(id);
+      setCompanyId(id);
       setLoading(false);
     } catch (error) {
       console.log(error);
@@ -34,17 +39,22 @@ export function Dashboard() {
   };
 
   useEffect(() => {
-    checklogin();
+    checkLogin();
   }, []);
 
   const handleCompanyChange = async (id: string) => {
     try {
       await loadPermissions(id);
-      setCompanyid(id);
+      setCompanyId(id);
       navigate("/");
     } catch (error) {
       console.log(error);
-      alert("Could not change the company");
+      toast.current?.show({
+        severity: "error",
+        summary: "Error",
+        detail: "Could not change the company",
+        life: 3000,
+      });
     }
   };
 
@@ -54,12 +64,13 @@ export function Dashboard() {
 
   return (
     <>
-      <Navbar companyid={companyid} onCompanyChange={handleCompanyChange} />
+      <Toast ref={toast} />
+      <Navbar companyId={companyId} onCompanyChange={handleCompanyChange} />
       <div className="page-content">
-        <Outlet key={companyid} />
+        <Outlet key={companyId} />
       </div>
     </>
   );
 }
 
-export default Dashboard;
+export default DashboardLayout;

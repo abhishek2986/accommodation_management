@@ -1,49 +1,38 @@
 import axios from "axios";
-import { useEffect, useState } from "react";
-import "./App.css";
+import { api } from "../lib/api";
+import { useEffect, useRef, useState } from "react";
+import "../styles/App.css";
 import { Button } from "@primereact/ui/button";
 import { Dialog } from "@primereact/ui/dialog";
 import { InputText } from "@primereact/ui/inputtext";
 import { Can } from "@casl/react";
+import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { Toast } from "primereact/toast";
+import type {
+  Page,
+  Permission,
+  Role,
+  RolePagePermissionItem,
+} from "../types/role";
 
-export const RolePagePermission = () => {
-  const [pages, setPages] = useState<page[]>([]);
-  const [permission, setPermission] = useState<permission[]>([]);
-  const [roles, setRoles] = useState([]);
-  const [addrole, setAddrole] = useState("");
-  const [roleid, setRoleid] = useState<number | null>(null);
+export const RolePagePermissionPage = () => {
+  const toast = useRef<Toast>(null);
+  const [pages, setPages] = useState<Page[]>([]);
+  const [permissions, setPermissions] = useState<Permission[]>([]);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [newRoleName, setNewRoleName] = useState("");
+  const [roleId, setRoleId] = useState<number | null>(null);
 
-  const [rolepagepermission, setRolePagePermission] = useState<any>([]);
-
-  interface rolepagepermisison {
-    role_id: number;
-    permission_id: number;
-    page_id: number;
-  }
-
-  interface role {
-    role_id: number;
-    role_Name: string;
-  }
-
-  interface permission {
-    permission_id: number;
-    permission_type: string;
-  }
-
-  interface page {
-    page_id: number;
-    page_name: string;
-  }
+  const [rolePagePermissions, setRolePagePermissions] = useState<
+    RolePagePermissionItem[]
+  >([]);
 
   const fetchPagesAndPermission = async () => {
     try {
-      const pageres = await axios.get("http://localhost:4000/page");
-      const permisssionres = await axios.get(
-        "http://localhost:4000/permission",
-      );
-      setPages(pageres.data);
-      setPermission(permisssionres.data);
+      const pageResponse = await api.get("/page");
+      const permissionResponse = await api.get("/permission");
+      setPages(pageResponse.data);
+      setPermissions(permissionResponse.data);
     } catch (error) {
       console.log(error);
     }
@@ -51,7 +40,7 @@ export const RolePagePermission = () => {
 
   const fetchRoles = async () => {
     try {
-      const response = await axios.get("http://localhost:4000/role");
+      const response = await api.get("/role");
       if (response.data) {
         setRoles(response.data);
       }
@@ -60,89 +49,107 @@ export const RolePagePermission = () => {
     }
   };
 
-  const handleaddroles = async () => {
+  const handleAddRole = async () => {
     try {
-      if (addrole.trim() === "") return;
-      await axios.post("http://localhost:4000/role", { role_Name: addrole });
-      setAddrole("");
+      if (newRoleName.trim() === "") return;
+      await api.post("/role", {
+        role_Name: newRoleName,
+      });
+      setNewRoleName("");
       fetchRoles();
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        alert(error.response?.data.message);
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.response?.data.message ?? "Something went wrong",
+          life: 3000,
+        });
       }
     }
   };
 
-  const handleDeletebtn = async (id: number) => {
+  const handleDeleteRole = async (id: number) => {
     try {
-      await axios.delete(`http://localhost:4000/role/${id}`);
+      await api.delete(`/role/${id}`);
       fetchRoles();
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        alert(error.response?.data.message);
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.response?.data.message ?? "Something went wrong",
+          life: 3000,
+        });
       }
     }
   };
 
-  const handleInputchange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setAddrole(e.target.value);
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setNewRoleName(e.target.value);
   };
 
-  const handledropbtn = () => {
-    setAddrole("");
+  const handleCancelAddRole = () => {
+    setNewRoleName("");
   };
 
-  const ischecked = (permission_id: number, page_id: number) => {
-    if (Array.isArray(rolepagepermission)) {
-      return rolepagepermission.some(
-        (curr: rolepagepermisison) =>
+  const isChecked = (permission_id: number, page_id: number) => {
+    if (Array.isArray(rolePagePermissions)) {
+      return rolePagePermissions.some(
+        (curr) =>
           curr.permission_id === permission_id && curr.page_id === page_id,
       );
     }
   };
 
-  const handlepermissionsave = async () => {
+  const handleSavePermissions = async () => {
     try {
-      const data = rolepagepermission.map((curr: rolepagepermisison) => ({
+      const data = rolePagePermissions.map((curr) => ({
         page_id: curr.page_id,
         permission_id: curr.permission_id,
       }));
-      await axios.put(
-        `http://localhost:4000/role-page-permission/${roleid}`,
-        data,
-      );
-      alert("Permissions saved");
+      await api.put(`/role-page-permission/${roleId}`, data);
+      toast.current?.show({
+        severity: "success",
+        summary: "Success",
+        detail: "Permissions saved",
+        life: 3000,
+      });
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        alert(error.response?.data.message);
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.response?.data.message,
+          life: 3000,
+        });
       }
     }
   };
 
-  const handlepermissionchange = (permission_id: number, page_id: number) => {
-    if (ischecked(permission_id, page_id)) {
-      setRolePagePermission(
-        rolepagepermission.filter(
-          (curr: rolepagepermisison) =>
+  const handlePermissionChange = (permission_id: number, page_id: number) => {
+    if (roleId === null) return;
+    if (isChecked(permission_id, page_id)) {
+      setRolePagePermissions(
+        rolePagePermissions.filter(
+          (curr) =>
             !(curr.permission_id === permission_id && curr.page_id === page_id),
         ),
       );
     } else {
-      setRolePagePermission([
-        ...rolepagepermission,
-        { role_id: roleid, permission_id: permission_id, page_id: page_id },
+      setRolePagePermissions([
+        ...rolePagePermissions,
+        { role_id: roleId, permission_id: permission_id, page_id: page_id },
       ]);
     }
   };
 
-  const handle_permission_dialoguebox_open = async (role_id: number) => {
-    setRoleid(role_id);
-    setRolePagePermission([]);
+  const handleOpenPermissionDialog = async (role_id: number) => {
+    setRoleId(role_id);
+    setRolePagePermissions([]);
     try {
-      const response = await axios.get(
-        `http://localhost:4000/role-page-permission/${role_id}`,
-      );
-      setRolePagePermission(response.data);
+      const response = await api.get(`/role-page-permission/${role_id}`);
+      setRolePagePermissions(response.data);
     } catch (error) {
       console.log(error);
     }
@@ -155,8 +162,9 @@ export const RolePagePermission = () => {
 
   return (
     <>
+      <Toast ref={toast} />
       <div className="flex justify-center">
-        <Can I="Create" a="Roles">
+        <Can I={ACTIONS.CREATE} a={SUBJECTS.ROLES}>
           <Dialog.Root>
             <Dialog.Trigger as={Button} className="add_users_btn">
               Add Role
@@ -175,7 +183,7 @@ export const RolePagePermission = () => {
                           style={{ width: 300 }}
                           id="role"
                           data-autofocus
-                          pt-root-onChange={handleInputchange}
+                          pt-root-onChange={handleInputChange}
                         />
                       </div>
                       <br />
@@ -186,11 +194,11 @@ export const RolePagePermission = () => {
                       as={Button}
                       severity="secondary"
                       variant="outlined"
-                      pt-root-onClick={handledropbtn}
+                      pt-root-onClick={handleCancelAddRole}
                     >
                       Cancel
                     </Dialog.Close>
-                    <Dialog.Close as={Button} onClick={handleaddroles}>
+                    <Dialog.Close as={Button} onClick={handleAddRole}>
                       Save
                     </Dialog.Close>
                   </Dialog.Footer>
@@ -218,13 +226,13 @@ export const RolePagePermission = () => {
           </thead>
           <tbody>
             {roles
-              .filter((curr: role) => curr.role_Name !== "Super Admin")
-              .map((role: role) => (
+              .filter((curr) => curr.role_Name !== "Super Admin")
+              .map((role) => (
                 <tr key={role.role_id}>
                   <td>{role.role_id}</td>
                   <td>{role.role_Name}</td>
                   <td className="rolepagepermission_btn">
-                    <Can I="Delete" a="Roles">
+                    <Can I={ACTIONS.DELETE} a={SUBJECTS.ROLES}>
                       <div className="flex justify-center">
                         <Dialog.Root>
                           <Dialog.Trigger>
@@ -262,7 +270,7 @@ export const RolePagePermission = () => {
                                         as={Button}
                                         severity="danger"
                                         onClick={() =>
-                                          handleDeletebtn(Number(role.role_id))
+                                          handleDeleteRole(Number(role.role_id))
                                         }
                                       >
                                         Delete
@@ -281,9 +289,7 @@ export const RolePagePermission = () => {
                       <Dialog.Trigger
                         className="rolepagepermission_btn  btn"
                         onClick={() =>
-                          handle_permission_dialoguebox_open(
-                            Number(role.role_id),
-                          )
+                          handleOpenPermissionDialog(Number(role.role_id))
                         }
                       >
                         <img
@@ -307,36 +313,36 @@ export const RolePagePermission = () => {
                                   <thead>
                                     <tr>
                                       <th>Page</th>
-                                      {permission.map((permisn: permission) => (
-                                        <th key={permisn.permission_id}>
-                                          {permisn.permission_type}
+                                      {permissions.map((permissionItem) => (
+                                        <th key={permissionItem.permission_id}>
+                                          {permissionItem.permission_type}
                                         </th>
                                       ))}
                                     </tr>
                                   </thead>
                                   <tbody>
-                                    {pages.map((page: page) => (
+                                    {pages.map((page) => (
                                       <tr key={page.page_id}>
                                         <td>{page.page_name}</td>
-                                        {permission.map(
-                                          (permisn: permission) => (
-                                            <td key={permisn.permission_id}>
-                                              <input
-                                                type="checkbox"
-                                                checked={ischecked(
-                                                  permisn.permission_id,
+                                        {permissions.map((permissionItem) => (
+                                          <td
+                                            key={permissionItem.permission_id}
+                                          >
+                                            <input
+                                              type="checkbox"
+                                              checked={isChecked(
+                                                permissionItem.permission_id,
+                                                page.page_id,
+                                              )}
+                                              onChange={() => {
+                                                handlePermissionChange(
+                                                  permissionItem.permission_id,
                                                   page.page_id,
-                                                )}
-                                                onChange={() => {
-                                                  handlepermissionchange(
-                                                    permisn.permission_id,
-                                                    page.page_id,
-                                                  );
-                                                }}
-                                              />
-                                            </td>
-                                          ),
-                                        )}
+                                                );
+                                              }}
+                                            />
+                                          </td>
+                                        ))}
                                       </tr>
                                     ))}
                                   </tbody>
@@ -348,14 +354,14 @@ export const RolePagePermission = () => {
                                 as={Button}
                                 severity="secondary"
                                 variant="outlined"
-                                pt-root-onClick={handledropbtn}
+                                pt-root-onClick={handleCancelAddRole}
                               >
                                 Cancel
                               </Dialog.Close>
-                              <Can I="Update" a="Roles">
+                              <Can I={ACTIONS.UPDATE} a={SUBJECTS.ROLES}>
                                 <Dialog.Close
                                   as={Button}
-                                  onClick={() => handlepermissionsave()}
+                                  onClick={() => handleSavePermissions()}
                                 >
                                   Save Permission
                                 </Dialog.Close>

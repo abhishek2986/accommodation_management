@@ -19,7 +19,6 @@ export class User {
   @Column({ unique: true })
   email: string;
 
-  // select: false -> password is not returned when we get users
   @Column({ select: false })
   password: string;
 

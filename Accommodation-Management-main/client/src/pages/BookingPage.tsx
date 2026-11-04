@@ -1,22 +1,35 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import axios from "axios";
+import { api } from "../lib/api";
 import { Can } from "@casl/react";
+import { ACTIONS, SUBJECTS } from "../constants/permissions";
 import { Button } from "@primereact/ui/button";
 import { Dialog } from "@primereact/ui/dialog";
 import { InputText } from "@primereact/ui/inputtext";
 import { Label } from "@primereact/ui/label";
 import { Select, type SelectValueChangeEvent } from "@primereact/ui/select";
 import { ChevronDown } from "@primeicons/react/chevron-down";
-import "./App.css";
+import { Toast } from "primereact/toast";
+import type { Accommodation } from "../types/accommodation";
+import type { Booking } from "../types/booking";
+import type { SelectOption } from "../types/common";
+import type { Customer } from "../types/customer";
+import type { BookingStatus, PaymentMethod, RoomType } from "../types/master";
+import "../styles/App.css";
 
 function BookingPage() {
-  const [bookingData, setBookingData] = useState<any[]>([]);
-  const [customerData, setCustomerData] = useState<any[]>([]);
-  const [accommodationData, setAccommodationData] = useState<any[]>([]);
-  const [roomTypeData, setRoomTypeData] = useState<any[]>([]);
-  const [statusData, setStatusData] = useState<any[]>([]);
-  const [paymentMethodData, setPaymentMethodData] = useState<any[]>([]);
+  const toast = useRef<Toast>(null);
+  const [bookingData, setBookingData] = useState<Booking[]>([]);
+  const [customerData, setCustomerData] = useState<Customer[]>([]);
+  const [accommodationData, setAccommodationData] = useState<Accommodation[]>(
+    [],
+  );
+  const [roomTypeData, setRoomTypeData] = useState<RoomType[]>([]);
+  const [statusData, setStatusData] = useState<BookingStatus[]>([]);
+  const [paymentMethodData, setPaymentMethodData] = useState<PaymentMethod[]>(
+    [],
+  );
   const [search, setSearch] = useState("");
 
   const [customerId, setCustomerId] = useState("");
@@ -29,14 +42,14 @@ function BookingPage() {
   const [totalPrice, setTotalPrice] = useState("");
 
   const [editId, setEditId] = useState<number | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [viewBooking, setViewBooking] = useState<any>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [viewBooking, setViewBooking] = useState<Booking | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [cancelId, setCancelId] = useState<number | null>(null);
 
-  const handleBookingData = async () => {
+  const fetchBookingData = async () => {
     try {
-      const response = await axios.get("http://localhost:4000/booking");
+      const response = await api.get("/booking");
       setBookingData(response.data);
     } catch (error) {
       console.error("Could not load bookings", error);
@@ -44,41 +57,45 @@ function BookingPage() {
   };
 
   useEffect(() => {
-    handleBookingData();
+    fetchBookingData();
 
-    axios
-      .get("http://localhost:4000/customer")
+    api
+      .get("/customer")
       .then((response) => setCustomerData(response.data))
       .catch((error) => console.error("Could not load customers", error));
 
-    axios
-      .get("http://localhost:4000/accommodation")
+    api
+      .get("/accommodation")
       .then((response) => setAccommodationData(response.data))
       .catch((error) => console.error("Could not load accommodations", error));
 
-    axios
-      .get("http://localhost:4000/roomtype")
+    api
+      .get("/roomtype")
       .then((response) => setRoomTypeData(response.data))
       .catch((error) => console.error("Could not load room types", error));
 
-    axios
-      .get("http://localhost:4000/bookingstatus")
+    api
+      .get("/bookingstatus")
       .then((response) => setStatusData(response.data))
       .catch((error) => console.error("Could not load booking status", error));
 
-    axios
-      .get("http://localhost:4000/payment-methods")
+    api
+      .get("/payment-methods")
       .then((response) => setPaymentMethodData(response.data))
       .catch((error) => console.error("Could not load payment methods", error));
   }, []);
 
-  const showError = (error: any) => {
+  const showError = (error: unknown) => {
     if (axios.isAxiosError(error)) {
-      alert(error.response?.data.message);
+      toast.current?.show({
+        severity: "error",
+        summary: "Error",
+        detail: error.response?.data.message ?? "Something went wrong",
+      });
     }
   };
 
-  const handleClearForm = () => {
+  const resetForm = () => {
     setCustomerId("");
     setAccommodationId("");
     setRoomTypeId("");
@@ -101,11 +118,19 @@ function BookingPage() {
       !checkOut ||
       totalPrice === ""
     ) {
-      alert("Please fill all fields");
+      toast.current?.show({
+        severity: "warn",
+        summary: "Missing fields",
+        detail: "Please fill all fields",
+      });
       return;
     }
     if (checkOut <= checkIn) {
-      alert("Check-out date must be after check-in date");
+      toast.current?.show({
+        severity: "warn",
+        summary: "Invalid dates",
+        detail: "Check-out date must be after check-in date",
+      });
       return;
     }
 
@@ -122,19 +147,29 @@ function BookingPage() {
 
     try {
       if (editId === null) {
-        await axios.post("http://localhost:4000/booking", booking);
+        await api.post("/booking", booking);
+        toast.current?.show({
+          severity: "success",
+          summary: "Success",
+          detail: "Booking added",
+        });
       } else {
-        await axios.patch(`http://localhost:4000/booking/${editId}`, booking);
+        await api.patch(`/booking/${editId}`, booking);
+        toast.current?.show({
+          severity: "success",
+          summary: "Success",
+          detail: "Booking updated",
+        });
       }
-      handleClearForm();
-      setDialogOpen(false);
-      handleBookingData();
+      resetForm();
+      setIsDialogOpen(false);
+      fetchBookingData();
     } catch (error) {
       showError(error);
     }
   };
 
-  const handleEditBooking = (booking: any) => {
+  const handleEditBooking = (booking: Booking) => {
     setCustomerId(String(booking.customer_id));
     setAccommodationId(String(booking.accommodation_id));
     setRoomTypeId(String(booking.room_type_id));
@@ -144,14 +179,19 @@ function BookingPage() {
     setCheckOut(booking.check_out);
     setTotalPrice(String(booking.total_price));
     setEditId(booking.booking_id);
-    setDialogOpen(true);
+    setIsDialogOpen(true);
   };
 
   const handleCancelBooking = async () => {
     try {
-      await axios.patch(`http://localhost:4000/booking/${cancelId}/cancel`);
+      await api.patch(`/booking/${cancelId}/cancel`);
       setCancelId(null);
-      handleBookingData();
+      toast.current?.show({
+        severity: "success",
+        summary: "Success",
+        detail: "Booking cancelled",
+      });
+      fetchBookingData();
     } catch (error) {
       showError(error);
     }
@@ -159,45 +199,54 @@ function BookingPage() {
 
   const handleDeleteBooking = async () => {
     try {
-      await axios.delete(`http://localhost:4000/booking/${deleteId}`);
+      await api.delete(`/booking/${deleteId}`);
       setDeleteId(null);
-      handleBookingData();
+      toast.current?.show({
+        severity: "success",
+        summary: "Success",
+        detail: "Booking deleted",
+      });
+      fetchBookingData();
     } catch (error) {
       showError(error);
     }
   };
 
-  const customerOptions = customerData.map((curr: any) => ({
-    label: curr.name,
-    value: String(curr.customer_id),
+  const customerOptions: SelectOption[] = customerData.map((customer) => ({
+    label: customer.name,
+    value: String(customer.customer_id),
   }));
-  const accommodationOptions = accommodationData.map((curr: any) => ({
-    label: curr.name,
-    value: String(curr.accommodation_id),
+  const accommodationOptions: SelectOption[] = accommodationData.map(
+    (accommodation) => ({
+      label: accommodation.name,
+      value: String(accommodation.accommodation_id),
+    }),
+  );
+  const roomTypeOptions: SelectOption[] = roomTypeData.map((roomType) => ({
+    label: roomType.name,
+    value: String(roomType.room_type_id),
   }));
-  const roomTypeOptions = roomTypeData.map((curr: any) => ({
-    label: curr.name,
-    value: String(curr.room_type_id),
+  const statusOptions: SelectOption[] = statusData.map((status) => ({
+    label: status.name,
+    value: String(status.status_id),
   }));
-  const statusOptions = statusData.map((curr: any) => ({
-    label: curr.name,
-    value: String(curr.status_id),
-  }));
-  const paymentMethodOptions = paymentMethodData.map((curr: any) => ({
-    label: curr.name,
-    value: String(curr.payment_method_id),
-  }));
+  const paymentMethodOptions: SelectOption[] = paymentMethodData.map(
+    (paymentMethod) => ({
+      label: paymentMethod.name,
+      value: String(paymentMethod.payment_method_id),
+    }),
+  );
 
-  const filteredBookings = bookingData.filter((curr: any) =>
+  const filteredBookings = bookingData.filter((curr) =>
     (curr.customer?.name + " " + curr.accommodation?.name)
       .toLowerCase()
       .includes(search.toLowerCase()),
   );
 
-  const selectBox = (
+  const renderSelect = (
     value: string,
     setValue: (value: string) => void,
-    options: any[],
+    options: SelectOption[],
     placeholder: string,
   ) => (
     <Select.Root
@@ -227,13 +276,15 @@ function BookingPage() {
 
   return (
     <main className="user-page">
+      <Toast ref={toast} position="top-right" />
+
       <header className="user-page-header">
         <h1>Bookings</h1>
-        <Can I="Create" a="Bookings">
+        <Can I={ACTIONS.CREATE} a={SUBJECTS.BOOKINGS}>
           <Button
             onClick={() => {
-              handleClearForm();
-              setDialogOpen(true);
+              resetForm();
+              setIsDialogOpen(true);
             }}
           >
             Add Booking
@@ -272,7 +323,7 @@ function BookingPage() {
                 </td>
               </tr>
             ) : (
-              filteredBookings.map((booking: any) => (
+              filteredBookings.map((booking) => (
                 <tr key={booking.booking_id}>
                   <td>{booking.customer?.name}</td>
                   <td>{booking.accommodation?.name}</td>
@@ -289,7 +340,7 @@ function BookingPage() {
                       >
                         View
                       </button>
-                      <Can I="Update" a="Bookings">
+                      <Can I={ACTIONS.UPDATE} a={SUBJECTS.BOOKINGS}>
                         <img
                           src="edit.svg"
                           alt="edit"
@@ -306,7 +357,7 @@ function BookingPage() {
                           </button>
                         )}
                       </Can>
-                      <Can I="Delete" a="Bookings">
+                      <Can I={ACTIONS.DELETE} a={SUBJECTS.BOOKINGS}>
                         <img
                           src="delete.svg"
                           alt="delete"
@@ -326,10 +377,10 @@ function BookingPage() {
 
       {/* Add / Edit booking */}
       <Dialog.Root
-        open={dialogOpen}
+        open={isDialogOpen}
         onOpenChange={(event: { value?: boolean }) => {
           if (event.value !== undefined) {
-            setDialogOpen(event.value);
+            setIsDialogOpen(event.value);
           }
         }}
       >
@@ -346,7 +397,7 @@ function BookingPage() {
                 <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1.5">
                     <Label>Customer</Label>
-                    {selectBox(
+                    {renderSelect(
                       customerId,
                       setCustomerId,
                       customerOptions,
@@ -355,7 +406,7 @@ function BookingPage() {
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label>Accommodation</Label>
-                    {selectBox(
+                    {renderSelect(
                       accommodationId,
                       setAccommodationId,
                       accommodationOptions,
@@ -364,7 +415,7 @@ function BookingPage() {
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label>Room Type</Label>
-                    {selectBox(
+                    {renderSelect(
                       roomTypeId,
                       setRoomTypeId,
                       roomTypeOptions,
@@ -395,7 +446,7 @@ function BookingPage() {
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label>Booking Status</Label>
-                    {selectBox(
+                    {renderSelect(
                       statusId,
                       setStatusId,
                       statusOptions,
@@ -404,7 +455,7 @@ function BookingPage() {
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label>Payment Method</Label>
-                    {selectBox(
+                    {renderSelect(
                       paymentMethodId,
                       setPaymentMethodId,
                       paymentMethodOptions,
@@ -429,7 +480,7 @@ function BookingPage() {
                   as={Button}
                   severity="secondary"
                   variant="outlined"
-                  onClick={handleClearForm}
+                  onClick={resetForm}
                 >
                   Cancel
                 </Dialog.Close>

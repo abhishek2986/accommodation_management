@@ -1,15 +1,19 @@
 import { createMongoAbility } from "@casl/ability";
-import axios from "axios";
+import { api } from "./api";
+import type { UserPermission } from "../types/auth";
 
 export const ability = createMongoAbility();
 
-export function updateAbility(isSuperAdmin: boolean, permissions: any[]) {
+export function updateAbility(
+  isSuperAdmin: boolean,
+  permissions: UserPermission[],
+) {
   if (isSuperAdmin) {
     ability.update([{ action: "manage", subject: "all" }]);
     return;
   }
 
-  const rules = permissions.map((item: any) => ({
+  const rules = permissions.map((item) => ({
     action: item.permission.permission_type,
     subject: item.page.page_name,
   }));
@@ -17,18 +21,18 @@ export function updateAbility(isSuperAdmin: boolean, permissions: any[]) {
   ability.update(rules);
 }
 
-export const loadPermissions = async (companyid: string) => {
+export const loadPermissions = async (companyId: string) => {
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
-  axios.defaults.headers.common["companyid"] = companyid;
-  localStorage.setItem("companyid", companyid);
+  api.defaults.headers.common["companyid"] = companyId;
+  localStorage.setItem("companyid", companyId);
 
-  if (companyid === "") {
+  if (companyId === "") {
     updateAbility(user.is_super_admin, []);
 
     return;
   }
 
-  const response = await axios.get("http://localhost:4000/auth/permissions");
+  const response = await api.get<UserPermission[]>("/auth/permissions");
   updateAbility(user.is_super_admin, response.data);
 };

@@ -1,25 +1,38 @@
 import { NavLink, useNavigate } from "react-router-dom";
+import type { NavLinkRenderProps } from "react-router-dom";
 import { Can } from "@casl/react";
-import axios from "axios";
+import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { api } from "../lib/api";
 import { Button } from "@primereact/ui/button";
 import { ChevronDown } from "@primeicons/react/chevron-down";
 import { Select, type SelectValueChangeEvent } from "@primereact/ui/select";
-import { ability, updateAbility } from "./ability";
-import "./App.css";
+import { ability, updateAbility } from "../lib/ability";
+import type { AuthUser, UserCompany } from "../types/auth";
+import type { SelectOption } from "../types/common";
+import "../styles/App.css";
 
-export const Navbar = ({ companyid, onCompanyChange }: any) => {
+interface NavbarProps {
+  companyId: string;
+  onCompanyChange: (companyId: string) => void;
+}
+
+export const Navbar = ({ companyId, onCompanyChange }: NavbarProps) => {
   const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
-  const companies = JSON.parse(localStorage.getItem("companies") || "[]");
+  const user: Partial<AuthUser> = JSON.parse(
+    localStorage.getItem("user") || "{}",
+  );
+  const companies: UserCompany[] = JSON.parse(
+    localStorage.getItem("companies") || "[]",
+  );
 
-  const companyoptions = companies.map((curr: any) => ({
+  const companyOptions: SelectOption[] = companies.map((curr) => ({
     label: `${curr.company_name} (${curr.role_name})`,
     value: String(curr.company_id),
   }));
 
-  const handlelogout = async () => {
+  const handleLogout = async () => {
     try {
-      await axios.post("http://localhost:4000/auth/logout");
+      await api.post("/auth/logout");
     } catch (error) {
       console.log(error);
     }
@@ -28,48 +41,49 @@ export const Navbar = ({ companyid, onCompanyChange }: any) => {
     navigate("/login");
   };
 
-  const linkclass = ({ isActive }: any) => (isActive ? "active" : "noactive");
+  const getLinkClass = ({ isActive }: NavLinkRenderProps) =>
+    isActive ? "active" : "noactive";
 
   return (
     <div className="navbarcontainer">
       <section id="navbar" className="navbar">
-        <Can I="Read" a="Dashboard">
-          <NavLink className={linkclass} to="/" end>
+        <Can I={ACTIONS.READ} a={SUBJECTS.DASHBOARD}>
+          <NavLink className={getLinkClass} to="/" end>
             Dashboard
           </NavLink>
         </Can>
-        <Can I="Read" a="Bookings">
-          <NavLink className={linkclass} to="/bookings">
+        <Can I={ACTIONS.READ} a={SUBJECTS.BOOKINGS}>
+          <NavLink className={getLinkClass} to="/bookings">
             Bookings
           </NavLink>
         </Can>
-        <Can I="Read" a="Customers">
-          <NavLink className={linkclass} to="/customers">
+        <Can I={ACTIONS.READ} a={SUBJECTS.CUSTOMERS}>
+          <NavLink className={getLinkClass} to="/customers">
             Customers
           </NavLink>
         </Can>
-        <Can I="Read" a="Accommodations">
-          <NavLink className={linkclass} to="/accommodation">
+        <Can I={ACTIONS.READ} a={SUBJECTS.ACCOMMODATIONS}>
+          <NavLink className={getLinkClass} to="/accommodation">
             Accommodation
           </NavLink>
         </Can>
         {(ability.can("Read", "Locations") || ability.can("Read", "Room Types")) && (
-          <NavLink className={linkclass} to="/mastersetting">
+          <NavLink className={getLinkClass} to="/mastersetting">
             MasterSetting
           </NavLink>
         )}
-        <Can I="Read" a="Users">
-          <NavLink className={linkclass} to="/users">
+        <Can I={ACTIONS.READ} a={SUBJECTS.USERS}>
+          <NavLink className={getLinkClass} to="/users">
             Users
           </NavLink>
         </Can>
-        <Can I="Read" a="Companies">
-          <NavLink className={linkclass} to="/company">
+        <Can I={ACTIONS.READ} a={SUBJECTS.COMPANIES}>
+          <NavLink className={getLinkClass} to="/company">
             Company
           </NavLink>
         </Can>
-        <Can I="Read" a="Roles">
-          <NavLink className={linkclass} to="/roles">
+        <Can I={ACTIONS.READ} a={SUBJECTS.ROLES}>
+          <NavLink className={getLinkClass} to="/roles">
             RolePagePermission
           </NavLink>
         </Can>
@@ -77,9 +91,9 @@ export const Navbar = ({ companyid, onCompanyChange }: any) => {
 
       <section className="navbar-right">
         <Select.Root
-          value={companyid}
+          value={companyId}
           onValueChange={(e: SelectValueChangeEvent) => onCompanyChange(e.value as string)}
-          options={companyoptions}
+          options={companyOptions}
           optionLabel="label"
           optionValue="value"
           className="company-select"
@@ -99,7 +113,7 @@ export const Navbar = ({ companyid, onCompanyChange }: any) => {
           </Select.Portal>
         </Select.Root>
         <span className="navbar-user">{user.name}</span>
-        <Button severity="secondary" variant="outlined" onClick={handlelogout}>
+        <Button severity="secondary" variant="outlined" onClick={handleLogout}>
           Logout
         </Button>
       </section>

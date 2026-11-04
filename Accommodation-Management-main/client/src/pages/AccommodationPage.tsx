@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import axios from "axios";
+import { api } from "../lib/api";
 import { Button } from "@primereact/ui/button";
 import { Dialog } from "@primereact/ui/dialog";
 import { InputText } from "@primereact/ui/inputtext";
@@ -8,30 +9,17 @@ import { Label } from "@primereact/ui/label";
 import { Select, type SelectValueChangeEvent } from "@primereact/ui/select";
 import { ChevronDown } from "@primeicons/react/chevron-down";
 import { Can } from "@casl/react";
-import "./App.css";
+import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import type {
+  Accommodation,
+  AccommodationLocation,
+  AccommodationType,
+} from "../types/accommodation";
+import "../styles/App.css";
+import { Toast } from "primereact/toast";
 
-interface AccommodationLocation {
-  location_id: number;
-  city: string;
-  state: string;
-}
-
-interface AccommodationType {
-  accommodation_type_id: number;
-  name: string;
-}
-
-interface Accommodation {
-  accommodation_id: number;
-  name: string;
-  address: string;
-  location_id: number;
-  accommodation_type_id: number;
-  location?: AccommodationLocation;
-  type?: AccommodationType;
-}
-
-function Accommodationpage() {
+function AccommodationPage() {
+  const toast = useRef<Toast>(null);
   const [accommodationData, setAccommodationData] = useState<Accommodation[]>(
     [],
   );
@@ -48,9 +36,9 @@ function Accommodationpage() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const handleAccommodationData = async () => {
+  const fetchAccommodations = async () => {
     try {
-      const response = await axios.get("http://localhost:4000/accommodation");
+      const response = await api.get("/accommodation");
       setAccommodationData(response.data);
     } catch (error) {
       console.error("Could not load accommodations", error);
@@ -58,18 +46,18 @@ function Accommodationpage() {
   };
 
   useEffect(() => {
-    axios
-      .get("http://localhost:4000/accommodation")
+    api
+      .get("/accommodation")
       .then((response) => setAccommodationData(response.data))
       .catch((error) => console.error("Could not load accommodations", error));
 
-    axios
-      .get("http://localhost:4000/location")
+    api
+      .get("/location")
       .then((response) => setLocationData(response.data))
       .catch((error) => console.error("Could not load locations", error));
 
-    axios
-      .get("http://localhost:4000/accommodationtype")
+    api
+      .get("/accommodationtype")
       .then((response) => setAccommodationTypeData(response.data))
       .catch((error) =>
         console.error("Could not load accommodation types", error),
@@ -86,6 +74,12 @@ function Accommodationpage() {
 
   const handleSaveAccommodation = async () => {
     if (name.trim() === "" || address.trim() === "" || !locationId || !typeId) {
+      toast.current?.show({
+        severity: "warn",
+        summary: "Info",
+        detail: "All fields are required",
+        life: 3000,
+      });
       return;
     }
 
@@ -98,20 +92,25 @@ function Accommodationpage() {
 
     try {
       if (editId === null) {
-        await axios.post("http://localhost:4000/accommodation", accommodation);
+        await api.post("/accommodation", accommodation);
       } else {
-        await axios.patch(
-          `http://localhost:4000/accommodation/${editId}`,
+        await api.patch(
+          `/accommodation/${editId}`,
           accommodation,
         );
       }
 
       handleClearForm();
       setDialogOpen(false);
-      handleAccommodationData();
+      fetchAccommodations();
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        alert(error.response?.data.message);
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.response?.data.message,
+          life: 3000,
+        });
       }
     }
   };
@@ -131,19 +130,25 @@ function Accommodationpage() {
     }
 
     try {
-      await axios.delete(`http://localhost:4000/accommodation/${deleteId}`);
+      await api.delete(`/accommodation/${deleteId}`);
       setDeleteDialogOpen(false);
       setDeleteId(null);
-      handleAccommodationData();
+      fetchAccommodations();
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        alert(error.response?.data.message);
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.response?.data.message,
+          life: 3000,
+        });
       }
     }
   };
 
   return (
     <main className="user-page">
+      <Toast ref={toast} />
       <header className="user-page-header">
         <h1>Accommodations</h1>
         <Dialog.Root
@@ -154,7 +159,7 @@ function Accommodationpage() {
             }
           }}
         >
-          <Can I="Create" a="Accommodations">
+          <Can I={ACTIONS.CREATE} a={SUBJECTS.ACCOMMODATIONS}>
             <Dialog.Trigger as={Button} onClick={handleClearForm}>
               Add Accommodation
             </Dialog.Trigger>
@@ -308,7 +313,7 @@ function Accommodationpage() {
                   <td>{accommodation.type?.name || ""}</td>
                   <td>
                     <div className="btn_space">
-                      <Can I="Update" a="Accommodations">
+                      <Can I={ACTIONS.UPDATE} a={SUBJECTS.ACCOMMODATIONS}>
                         <img
                           src="edit.svg"
                           alt=""
@@ -318,7 +323,7 @@ function Accommodationpage() {
                         />
                       </Can>
 
-                      <Can I="Delete" a="Accommodations">
+                      <Can I={ACTIONS.DELETE} a={SUBJECTS.ACCOMMODATIONS}>
                         <img
                           src="delete.svg"
                           alt=""
@@ -381,4 +386,4 @@ function Accommodationpage() {
   );
 }
 
-export default Accommodationpage;
+export default AccommodationPage;

@@ -1,22 +1,24 @@
 import axios from "axios";
-import { useState } from "react";
+import { api } from "../lib/api";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "./App.css";
-import { loadPermissions } from "./ability";
-
-export const Login = () => {
+import "../styles/App.css";
+import { loadPermissions } from "../lib/ability";
+import { Toast } from "primereact/toast";
+export const LoginPage = () => {
+  const toast = useRef<Toast>(null);
   const [data, setData] = useState({ email: "", password: "" });
   const navigate = useNavigate();
 
-  const handlelogin = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    sendloginData();
+    sendLoginData();
   };
 
-  const sendloginData = async () => {
+  const sendLoginData = async () => {
     try {
-      const response = await axios.post(
-        "http://localhost:4000/auth/login",
+      const response = await api.post(
+        "/auth/login",
         data,
       );
 
@@ -26,22 +28,37 @@ export const Login = () => {
         JSON.stringify(response.data.companies),
       );
 
-      let companyid = "";
+      let companyId = "";
       if (response.data.companies.length > 0) {
-        companyid = String(response.data.companies[0].company_id);
+        companyId = String(response.data.companies[0].company_id);
       }
-      await loadPermissions(companyid);
+      await loadPermissions(companyId);
 
       setData({ email: "", password: "" });
       navigate("/");
     } catch (error) {
       if (axios.isAxiosError(error)) {
         if (error.response?.status === 401) {
-          alert("Invalid email or password");
+          toast.current?.show({
+            severity: "error",
+            summary: "Error",
+            detail: "Invalid email or password",
+            life: 3000,
+          });
         } else if (error.response?.status === 404) {
-          alert("User not found");
+          toast.current?.show({
+            severity: "error",
+            summary: "Error",
+            detail: "User not found",
+            life: 3000,
+          });
         } else {
-          alert("Login failed. Is the backend running?");
+          toast.current?.show({
+            severity: "error",
+            summary: "Error",
+            detail: "Login failed. Is the backend running?",
+            life: 3000,
+          });
         }
       }
     }
@@ -54,7 +71,9 @@ export const Login = () => {
 
   return (
     <div className="login-container">
-      <form onSubmit={handlelogin} className="login-form">
+      <Toast ref={toast} position="top-right" />
+
+      <form onSubmit={handleLogin} className="login-form">
         <h1>Accommodation Management</h1>
         <label htmlFor="email">Email</label>
         <input

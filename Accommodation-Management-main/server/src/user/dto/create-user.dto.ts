@@ -7,7 +7,10 @@ import {
   IsString,
   MaxLength,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
+import { CompanyAccessDto } from './company-access.dto';
 
 export class CreateUserDto {
   @IsString()
@@ -22,13 +25,13 @@ export class CreateUserDto {
   @MinLength(8)
   password: string;
 
-  // only Super Admin can set this
   @IsOptional()
   @IsBoolean()
   is_super_admin: boolean;
 
-  // example: [{ company_id: 1, role_id: 2 }, { company_id: 2, role_id: 3 }]
   @IsOptional()
   @IsArray()
-  companyAccesses: { company_id: number; role_id: number }[];
+  @ValidateNested({ each: true })
+  @Type(() => CompanyAccessDto)
+  companyAccesses: CompanyAccessDto[];
 }

@@ -3,91 +3,117 @@ import { Button } from "@primereact/ui/button";
 import { Dialog } from "@primereact/ui/dialog";
 import { InputText } from "@primereact/ui/inputtext";
 import { Label } from "@primereact/ui/label";
-import "./App.css";
-import React, { useEffect, useState } from "react";
+import "../styles/App.css";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { api } from "../lib/api";
 import { Can } from "@casl/react";
+import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { Toast } from "primereact/toast";
+import type { Booking } from "../types/booking";
+import type { Customer } from "../types/customer";
 
 const CustomerPage = () => {
-  const [addcustomer, setCustomer] = useState({
+  const toast = useRef<Toast>(null);
+  const [newCustomer, setNewCustomer] = useState({
     name: "",
     email: "",
     phone: "",
   });
-  const [editcustomer, setEditCustomer] = useState<any>(null);
-  const [customerdata, setCustomerdata] = useState<any[]>([]);
+  const [editCustomer, setEditCustomer] = useState<Customer | null>(null);
+  const [customers, setCustomers] = useState<Customer[]>([]);
   const [search, setSearch] = useState("");
-  const [historydata, setHistorydata] = useState<any[]>([]);
+  const [bookingHistory, setBookingHistory] = useState<Booking[]>([]);
 
-  const handlecustomersdata = async () => {
+  const fetchCustomers = async () => {
     try {
-      const response = await axios.get("http://localhost:4000/customer");
-      setCustomerdata(Array.isArray(response.data) ? response.data : []);
+      const response = await api.get("/customer");
+      setCustomers(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
       console.log(error);
     }
   };
 
-  const handleaddcustomers = async () => {
+  const handleAddCustomer = async () => {
     try {
-      await axios.post("http://localhost:4000/customer", addcustomer);
-      setCustomer({ name: "", email: "", phone: "" });
-      handlecustomersdata();
+      await api.post("/customer", newCustomer);
+      resetNewCustomer();
+      fetchCustomers();
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        alert(error.response?.data.message);
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.response?.data.message,
+          life: 3000,
+        });
       }
     }
   };
 
-  const handleeditcustomers = async () => {
+  const handleEditCustomer = async () => {
+    if (!editCustomer) return;
     try {
-      await axios.patch(
-        `http://localhost:4000/customer/${editcustomer.customer_id}`,
+      await api.patch(
+        `/customer/${editCustomer.customer_id}`,
         {
-          name: editcustomer.name,
-          email: editcustomer.email,
-          phone: editcustomer.phone,
+          name: editCustomer.name,
+          email: editCustomer.email,
+          phone: editCustomer.phone,
         },
       );
       setEditCustomer(null);
-      handlecustomersdata();
+      fetchCustomers();
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        alert(error.response?.data.message);
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.response?.data.message,
+          life: 3000,
+        });
       }
     }
   };
 
-  const handleDeletebtn = async (id: number) => {
+  const handleDeleteCustomer = async (id: number) => {
     try {
-      await axios.delete(`http://localhost:4000/customer/${id}`);
-      handlecustomersdata();
+      await api.delete(`/customer/${id}`);
+      fetchCustomers();
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        alert(error.response?.data.message);
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.response?.data.message,
+          life: 3000,
+        });
       }
     }
   };
 
-  const handleHistorybtn = async (id: number) => {
-    setHistorydata([]);
+  const handleHistoryClick = async (id: number) => {
+    setBookingHistory([]);
     try {
-      const response = await axios.get(
-        `http://localhost:4000/customer/${id}/bookings`,
+      const response = await api.get(
+        `/customer/${id}/bookings`,
       );
-      setHistorydata(response.data);
+      setBookingHistory(response.data);
     } catch (error) {
       console.log(error);
     }
   };
 
-  const handleInputchange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;
-    setCustomer((prev) => ({ ...prev, [id]: value }));
+    setNewCustomer((prev) => ({ ...prev, [id]: value }));
   };
 
-  const handleEditbtn = (customer: any) => {
+  const resetNewCustomer = () => {
+    setNewCustomer({ name: "", email: "", phone: "" });
+  };
+
+  const handleEditClick = (customer: Customer) => {
     setEditCustomer({
       customer_id: customer.customer_id,
       name: customer.name,
@@ -97,10 +123,10 @@ const CustomerPage = () => {
   };
 
   useEffect(() => {
-    handlecustomersdata();
+    fetchCustomers();
   }, []);
 
-  const filteredcustomers = customerdata.filter((curr: any) =>
+  const filteredCustomers = customers.filter((curr) =>
     (curr.name + " " + curr.email + " " + curr.phone)
       .toLowerCase()
       .includes(search.toLowerCase()),
@@ -108,10 +134,15 @@ const CustomerPage = () => {
 
   return (
     <>
+      <Toast ref={toast} />
       <div className="flex justify-center">
-        <Can I="Create" a="Customers">
+        <Can I={ACTIONS.CREATE} a={SUBJECTS.CUSTOMERS}>
           <Dialog.Root>
-            <Dialog.Trigger as={Button} className="add_users_btn">
+            <Dialog.Trigger
+              as={Button}
+              className="add_users_btn"
+              onClick={resetNewCustomer}
+            >
               Add Customers
             </Dialog.Trigger>
             <Dialog.Portal>
@@ -128,8 +159,8 @@ const CustomerPage = () => {
                         <InputText
                           style={{ width: "100%" }}
                           id="name"
-                          value={addcustomer.name}
-                          onChange={handleInputchange}
+                          value={newCustomer.name}
+                          onChange={handleInputChange}
                         />
                       </div>
 
@@ -138,8 +169,8 @@ const CustomerPage = () => {
                         <InputText
                           style={{ width: "100%" }}
                           id="email"
-                          value={addcustomer.email}
-                          onChange={handleInputchange}
+                          value={newCustomer.email}
+                          onChange={handleInputChange}
                         />
                       </div>
 
@@ -148,8 +179,8 @@ const CustomerPage = () => {
                         <InputText
                           style={{ width: "100%" }}
                           id="phone"
-                          value={addcustomer.phone}
-                          onChange={handleInputchange}
+                          value={newCustomer.phone}
+                          onChange={handleInputChange}
                         />
                       </div>
                       <p className="small-text">
@@ -163,10 +194,11 @@ const CustomerPage = () => {
                       as={Button}
                       severity="secondary"
                       variant="outlined"
+                      onClick={resetNewCustomer}
                     >
                       Cancel
                     </Dialog.Close>
-                    <Dialog.Close as={Button} onClick={handleaddcustomers}>
+                    <Dialog.Close as={Button} onClick={handleAddCustomer}>
                       Save
                     </Dialog.Close>
                   </Dialog.Footer>
@@ -205,12 +237,12 @@ const CustomerPage = () => {
             </tr>
           </thead>
           <tbody>
-            {filteredcustomers.length === 0 && (
+            {filteredCustomers.length === 0 && (
               <tr>
                 <td colSpan={4}>No customers found.</td>
               </tr>
             )}
-            {filteredcustomers.map((curr: any) => (
+            {filteredCustomers.map((curr) => (
               <tr key={curr.customer_id}>
                 <td className="userpagetext">{curr.name}</td>
                 <td className="userpagetext">{curr.email}</td>
@@ -221,7 +253,7 @@ const CustomerPage = () => {
                     <Dialog.Root>
                       <Dialog.Trigger
                         className="link-button"
-                        onClick={() => handleHistorybtn(curr.customer_id)}
+                        onClick={() => handleHistoryClick(curr.customer_id)}
                       >
                         History
                       </Dialog.Trigger>
@@ -235,7 +267,7 @@ const CustomerPage = () => {
                               </Dialog.Title>
                             </Dialog.Header>
                             <Dialog.Content>
-                              {historydata.length === 0 ? (
+                              {bookingHistory.length === 0 ? (
                                 <p>No bookings for this customer.</p>
                               ) : (
                                 <table className="user-table">
@@ -249,7 +281,7 @@ const CustomerPage = () => {
                                     </tr>
                                   </thead>
                                   <tbody>
-                                    {historydata.map((booking: any) => (
+                                    {bookingHistory.map((booking) => (
                                       <tr key={booking.booking_id}>
                                         <td>{booking.accommodation?.name}</td>
                                         <td>{booking.check_in}</td>
@@ -272,11 +304,11 @@ const CustomerPage = () => {
                       </Dialog.Portal>
                     </Dialog.Root>
 
-                    <Can I="Update" a="Customers">
+                    <Can I={ACTIONS.UPDATE} a={SUBJECTS.CUSTOMERS}>
                       <Dialog.Root>
                         <Dialog.Trigger
                           className="btn"
-                          onClick={() => handleEditbtn(curr)}
+                          onClick={() => handleEditClick(curr)}
                         >
                           <img
                             src="edit.svg"
@@ -299,14 +331,17 @@ const CustomerPage = () => {
                                     <InputText
                                       style={{ width: "100%" }}
                                       id="edit-name"
-                                      value={editcustomer?.name || ""}
+                                      value={editCustomer?.name || ""}
                                       onChange={(
                                         e: React.ChangeEvent<HTMLInputElement>,
                                       ) =>
-                                        setEditCustomer({
-                                          ...editcustomer,
-                                          name: e.target.value,
-                                        })
+                                        setEditCustomer(
+                                          (prev) =>
+                                            prev && {
+                                              ...prev,
+                                              name: e.target.value,
+                                            },
+                                        )
                                       }
                                     />
                                   </div>
@@ -316,14 +351,17 @@ const CustomerPage = () => {
                                     <InputText
                                       style={{ width: "100%" }}
                                       id="edit-email"
-                                      value={editcustomer?.email || ""}
+                                      value={editCustomer?.email || ""}
                                       onChange={(
                                         e: React.ChangeEvent<HTMLInputElement>,
                                       ) =>
-                                        setEditCustomer({
-                                          ...editcustomer,
-                                          email: e.target.value,
-                                        })
+                                        setEditCustomer(
+                                          (prev) =>
+                                            prev && {
+                                              ...prev,
+                                              email: e.target.value,
+                                            },
+                                        )
                                       }
                                     />
                                   </div>
@@ -333,14 +371,17 @@ const CustomerPage = () => {
                                     <InputText
                                       style={{ width: "100%" }}
                                       id="edit-phone"
-                                      value={editcustomer?.phone || ""}
+                                      value={editCustomer?.phone || ""}
                                       onChange={(
                                         e: React.ChangeEvent<HTMLInputElement>,
                                       ) =>
-                                        setEditCustomer({
-                                          ...editcustomer,
-                                          phone: e.target.value,
-                                        })
+                                        setEditCustomer(
+                                          (prev) =>
+                                            prev && {
+                                              ...prev,
+                                              phone: e.target.value,
+                                            },
+                                        )
                                       }
                                     />
                                   </div>
@@ -356,7 +397,7 @@ const CustomerPage = () => {
                                 </Dialog.Close>
                                 <Dialog.Close
                                   as={Button}
-                                  onClick={handleeditcustomers}
+                                  onClick={handleEditCustomer}
                                 >
                                   Save
                                 </Dialog.Close>
@@ -367,7 +408,7 @@ const CustomerPage = () => {
                       </Dialog.Root>
                     </Can>
 
-                    <Can I="Delete" a="Customers">
+                    <Can I={ACTIONS.DELETE} a={SUBJECTS.CUSTOMERS}>
                       <div className="flex justify-center">
                         <Dialog.Root>
                           <Dialog.Trigger>
@@ -404,7 +445,9 @@ const CustomerPage = () => {
                                     as={Button}
                                     severity="danger"
                                     onClick={() =>
-                                      handleDeletebtn(Number(curr.customer_id))
+                                      handleDeleteCustomer(
+                                        Number(curr.customer_id),
+                                      )
                                     }
                                   >
                                     Delete

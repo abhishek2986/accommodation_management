@@ -4,26 +4,10 @@ import { PrimeReactProvider } from "@primereact/core";
 import { definePreset } from "@primeuix/themes";
 import Aura from "@primeuix/themes/aura";
 import { AbilityProvider } from "@casl/react";
-import axios from "axios";
-import { Routing } from "./routing.tsx";
-import { ability } from "./ability.ts";
+import { Routing } from "./routes/AppRoutes.tsx";
+import { ability } from "./lib/ability.ts";
 
-axios.defaults.withCredentials = true;
-
-axios.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (
-      error.response?.status === 401 &&
-      window.location.pathname !== "/login"
-    ) {
-      window.location.href = "/login";
-    }
-    return Promise.reject(error);
-  },
-);
-
-const MyPreset = definePreset(Aura, {
+const appPreset = definePreset(Aura, {
   semantic: {
     primary: {
       50: "{violet.50}",
@@ -38,9 +22,9 @@ const MyPreset = definePreset(Aura, {
   },
 });
 
-const primereact = {
+const primeReactConfig = {
   theme: {
-    preset: MyPreset,
+    preset: appPreset,
     options: {
       darkModeSelector: ".my-app-dark",
     },
@@ -50,7 +34,7 @@ const primereact = {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <PrimeReactProvider {...primereact}>
+    <PrimeReactProvider {...primeReactConfig}>
       <AbilityProvider value={ability}>
         <Routing />
       </AbilityProvider>

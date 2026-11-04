@@ -3,101 +3,116 @@ import { Button } from "@primereact/ui/button";
 import { Dialog } from "@primereact/ui/dialog";
 import { InputText } from "@primereact/ui/inputtext";
 import { Label } from "@primereact/ui/label";
-import "./App.css";
-import React, { useEffect, useState } from "react";
+import "../styles/App.css";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { api } from "../lib/api";
 import { Can } from "@casl/react";
+import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { Toast } from "primereact/toast";
+import type { Company } from "../types/company";
 
-const Companypage = () => {
-  const [addcompany, setCompany] = useState({
+const CompanyPage = () => {
+  const toast = useRef<Toast>(null);
+  const [newCompany, setNewCompany] = useState({
     name: "",
     address: "",
     industry: "",
   });
-  const [editcompany, setEditcompany] = useState<any>(null);
-  const [companydata, setCompanydata] = useState<company[]>([]);
+  const [editCompany, setEditCompany] = useState<Company | null>(null);
+  const [companies, setCompanies] = useState<Company[]>([]);
 
-  interface company {
-    company_id: number;
-    name: string;
-    address: string;
-    industry: string;
-  }
-
-  const handleaddcompanies = async () => {
+  const handleAddCompany = async () => {
     try {
-      await axios.post("http://localhost:4000/company", {
-        ...addcompany,
+      await api.post("/company", {
+        ...newCompany,
       });
-      setCompany({ name: "", address: "", industry: "" });
+      setNewCompany({ name: "", address: "", industry: "" });
       window.location.reload();
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        alert(error.response?.data.message);
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.response?.data.message,
+          life: 3000,
+        });
       }
     }
   };
 
-  const handleeditcompanies = async () => {
+  const handleEditCompany = async () => {
+    if (!editCompany) return;
     try {
-      await axios.patch(
-        `http://localhost:4000/company/${editcompany.company_id}`,
+      await api.patch(
+        `/company/${editCompany.company_id}`,
         {
-          name: editcompany.name,
-          address: editcompany.address,
-          industry: editcompany.industry,
+          name: editCompany.name,
+          address: editCompany.address,
+          industry: editCompany.industry,
         },
       );
-      setEditcompany(null);
-      handlecompaniesdata();
+      setEditCompany(null);
+      fetchCompanies();
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        alert(error.response?.data.message);
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.response?.data.message,
+          life: 3000,
+        });
       }
     }
   };
 
-  const handleInputchange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;
-    setCompany((prev) => ({ ...prev, [id]: value }));
+    setNewCompany((prev) => ({ ...prev, [id]: value }));
   };
 
-  const handlecompaniesdata = async () => {
+  const fetchCompanies = async () => {
     try {
-      const response = await axios.get("http://localhost:4000/company");
-      setCompanydata(Array.isArray(response.data) ? response.data : []);
+      const response = await api.get("/company");
+      setCompanies(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
       console.log(error);
     }
   };
 
-  const handleDeletebtn = async (id: number) => {
+  const handleDeleteCompany = async (id: number) => {
     try {
-      await axios.delete(`http://localhost:4000/company/${id}`);
+      await api.delete(`/company/${id}`);
       window.location.reload();
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        alert(error.response?.data.message);
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.response?.data.message,
+          life: 3000,
+        });
       }
     }
   };
 
-  const handleEditbtn = (company: company) => {
-    setEditcompany(company);
+  const handleEditClick = (company: Company) => {
+    setEditCompany(company);
   };
 
-  const handle_editInputchange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleEditInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;
-    setEditcompany((prev: company) => ({ ...prev, [id]: value }));
+    setEditCompany((prev) => prev && { ...prev, [id]: value });
   };
 
   useEffect(() => {
-    handlecompaniesdata();
+    fetchCompanies();
   }, []);
   return (
     <>
+      <Toast ref={toast} />
       <div className="flex justify-center">
-        <Can I="Create" a="Companies">
+        <Can I={ACTIONS.CREATE} a={SUBJECTS.COMPANIES}>
           <Dialog.Root>
             <Dialog.Trigger as={Button} className="add_users_btn">
               Add Company
@@ -117,7 +132,7 @@ const Companypage = () => {
                           style={{ width: 300 }}
                           id="name"
                           data-autofocus
-                          pt-root-onChange={handleInputchange}
+                          pt-root-onChange={handleInputChange}
                         />
                       </div>
                       <br />
@@ -127,7 +142,7 @@ const Companypage = () => {
                         <InputText
                           style={{ width: 300 }}
                           id="address"
-                          pt-root-onChange={handleInputchange}
+                          pt-root-onChange={handleInputChange}
                         />
                       </div>
                       <br />
@@ -136,7 +151,7 @@ const Companypage = () => {
                         <InputText
                           style={{ width: 300 }}
                           id="industry"
-                          pt-root-onChange={handleInputchange}
+                          pt-root-onChange={handleInputChange}
                         />
                       </div>
                     </div>
@@ -149,7 +164,7 @@ const Companypage = () => {
                     >
                       Cancel
                     </Dialog.Close>
-                    <Dialog.Close as={Button} onClick={handleaddcompanies}>
+                    <Dialog.Close as={Button} onClick={handleAddCompany}>
                       Save
                     </Dialog.Close>
                   </Dialog.Footer>
@@ -181,18 +196,18 @@ const Companypage = () => {
               </tr>
             </thead>
             <tbody>
-              {companydata.map((curr: company) => (
+              {companies.map((curr) => (
                 <tr key={curr.company_id}>
                   <td className="userpagetext">{curr.name}</td>
                   <td className="userpagetext">{curr.address}</td>
                   <td className="userpagetext">{curr.industry}</td>
                   <td>
                     <span className="flex justify-center gap-2 btn_space">
-                      <Can I="Update" a="Companies">
+                      <Can I={ACTIONS.UPDATE} a={SUBJECTS.COMPANIES}>
                         <Dialog.Root>
                           <Dialog.Trigger
                             className="btn"
-                            onClick={() => handleEditbtn(curr)}
+                            onClick={() => handleEditClick(curr)}
                           >
                             <img
                               src="edit.svg"
@@ -218,9 +233,7 @@ const Companypage = () => {
                                         style={{ width: 300 }}
                                         id="name"
                                         data-autofocus
-                                        pt-root-onChange={
-                                          handle_editInputchange
-                                        }
+                                        pt-root-onChange={handleEditInputChange}
                                         defaultValue={curr.name}
                                       />
                                     </div>
@@ -233,9 +246,7 @@ const Companypage = () => {
                                       <InputText
                                         style={{ width: 300 }}
                                         id="address"
-                                        pt-root-onChange={
-                                          handle_editInputchange
-                                        }
+                                        pt-root-onChange={handleEditInputChange}
                                         defaultValue={curr.address}
                                       />
                                     </div>
@@ -247,9 +258,7 @@ const Companypage = () => {
                                       <InputText
                                         style={{ width: 300 }}
                                         id="industry"
-                                        pt-root-onChange={
-                                          handle_editInputchange
-                                        }
+                                        pt-root-onChange={handleEditInputChange}
                                         defaultValue={curr.industry}
                                       />
                                     </div>
@@ -266,7 +275,7 @@ const Companypage = () => {
                                   </Dialog.Close>
                                   <Dialog.Close
                                     as={Button}
-                                    onClick={handleeditcompanies}
+                                    onClick={handleEditCompany}
                                   >
                                     Save
                                   </Dialog.Close>
@@ -276,7 +285,7 @@ const Companypage = () => {
                           </Dialog.Portal>
                         </Dialog.Root>
                       </Can>
-                      <Can I="Delete" a="Companies">
+                      <Can I={ACTIONS.DELETE} a={SUBJECTS.COMPANIES}>
                         <div className="flex justify-center">
                           <Dialog.Root>
                             <Dialog.Trigger>
@@ -309,7 +318,7 @@ const Companypage = () => {
                                           as={Button}
                                           severity="danger"
                                           onClick={() =>
-                                            handleDeletebtn(
+                                            handleDeleteCompany(
                                               Number(curr.company_id),
                                             )
                                           }
@@ -337,4 +346,4 @@ const Companypage = () => {
   );
 };
 
-export default Companypage;
+export default CompanyPage;

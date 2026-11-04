@@ -1,16 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { api } from "../lib/api";
 import { Can } from "@casl/react";
+import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { Toast } from "primereact/toast";
 import { Button } from "@primereact/ui/button";
 import { InputText } from "@primereact/ui/inputtext";
-import "./MasterSetting.css";
+import type {
+  AccommodationLocation,
+  AccommodationType,
+} from "../types/accommodation";
+import type { BookingStatus, PaymentMethod, RoomType } from "../types/master";
+import "../styles/MasterSetting.css";
 
-function MasterSetting() {
-  const [locations, setLocations] = useState<any[]>([]);
-  const [propertyTypes, setPropertyTypes] = useState<any[]>([]);
-  const [roomCategories, setRoomCategories] = useState<any[]>([]);
-  const [bookingStatuses, setBookingStatuses] = useState<any[]>([]);
-  const [paymentMethods, setPaymentMethods] = useState<any[]>([]);
+function MasterSettingPage() {
+  const toast = useRef<Toast>(null);
+  const [locations, setLocations] = useState<AccommodationLocation[]>([]);
+  const [propertyTypes, setPropertyTypes] = useState<AccommodationType[]>([]);
+  const [roomCategories, setRoomCategories] = useState<RoomType[]>([]);
+  const [bookingStatuses, setBookingStatuses] = useState<BookingStatus[]>([]);
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
 
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
@@ -19,35 +28,40 @@ function MasterSetting() {
   const [bookingStatus, setBookingStatus] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
 
-  const showError = (error: any) => {
+  const showError = (error: unknown) => {
     if (axios.isAxiosError(error)) {
-      alert(error.response?.data.message);
+      toast.current?.show({
+        severity: "error",
+        summary: "Error",
+        detail: error.response?.data.message,
+        life: 3000,
+      });
     }
   };
 
   const loadData = () => {
-    axios
-      .get("http://localhost:4000/location")
+    api
+      .get("/location")
       .then((response) => setLocations(response.data))
       .catch((error) => console.error("Could not load locations", error));
 
-    axios
-      .get("http://localhost:4000/accommodationtype")
+    api
+      .get("/accommodationtype")
       .then((response) => setPropertyTypes(response.data))
       .catch((error) => console.error("Could not load property types", error));
 
-    axios
-      .get("http://localhost:4000/roomtype")
+    api
+      .get("/roomtype")
       .then((response) => setRoomCategories(response.data))
       .catch((error) => console.error("Could not load room categories", error));
 
-    axios
-      .get("http://localhost:4000/bookingstatus")
+    api
+      .get("/bookingstatus")
       .then((response) => setBookingStatuses(response.data))
       .catch((error) => console.error("Could not load booking status", error));
 
-    axios
-      .get("http://localhost:4000/payment-methods")
+    api
+      .get("/payment-methods")
       .then((response) => setPaymentMethods(response.data))
       .catch((error) => console.error("Could not load payment methods", error));
   };
@@ -58,10 +72,16 @@ function MasterSetting() {
 
   const addLocation = async () => {
     if (city.trim() === "" || state.trim() === "") {
+      toast.current?.show({
+        severity: "error",
+        summary: "Error",
+        detail: "City and state are required",
+        life: 3000,
+      });
       return;
     }
     try {
-      await axios.post("http://localhost:4000/location", {
+      await api.post("/location", {
         city: city.trim(),
         state: state.trim(),
       });
@@ -75,10 +95,16 @@ function MasterSetting() {
 
   const addName = async (url: string, name: string) => {
     if (name.trim() === "") {
+      toast.current?.show({
+        severity: "error",
+        summary: "Error",
+        detail: "Name is required",
+        life: 3000,
+      });
       return;
     }
     try {
-      await axios.post(url, { name: name.trim() });
+      await api.post(url, { name: name.trim() });
       setPropertyType("");
       setRoomCategory("");
       setBookingStatus("");
@@ -89,15 +115,15 @@ function MasterSetting() {
     }
   };
 
-  const editLocation = async (location: any) => {
+  const editLocation = async (location: AccommodationLocation) => {
     const newCity = prompt("Enter city", location.city);
     const newState = prompt("Enter state", location.state);
     if (!newCity || !newState) {
       return;
     }
     try {
-      await axios.patch(
-        `http://localhost:4000/location/${location.location_id}`,
+      await api.patch(
+        `/location/${location.location_id}`,
         {
           city: newCity.trim(),
           state: newState.trim(),
@@ -115,7 +141,7 @@ function MasterSetting() {
       return;
     }
     try {
-      await axios.patch(url, { name: newName.trim() });
+      await api.patch(url, { name: newName.trim() });
       loadData();
     } catch (error) {
       showError(error);
@@ -127,7 +153,7 @@ function MasterSetting() {
       return;
     }
     try {
-      await axios.delete(url);
+      await api.delete(url);
       loadData();
     } catch (error) {
       showError(error);
@@ -136,14 +162,15 @@ function MasterSetting() {
 
   return (
     <main className="master-settings">
+      <Toast ref={toast} />
       <h1>Dynamic Master Tables</h1>
       <p className="master-description">Dynamic Lookup Management </p>
 
       <div className="master-settings-grid">
-        <Can I="Read" a="Locations">
+        <Can I={ACTIONS.READ} a={SUBJECTS.LOCATIONS}>
           <section className="master-card">
-            <h2>1. Locations (location)</h2>
-            <Can I="Create" a="Locations">
+            <h2>1. Locations</h2>
+            <Can I={ACTIONS.CREATE} a={SUBJECTS.LOCATIONS}>
               <div className="master-input-row">
                 <InputText
                   className="master-input"
@@ -168,7 +195,7 @@ function MasterSetting() {
               {locations.map((location) => (
                 <span className="master-chip" key={location.location_id}>
                   {location.city}, {location.state}
-                  <Can I="Update" a="Locations">
+                  <Can I={ACTIONS.UPDATE} a={SUBJECTS.LOCATIONS}>
                     <img
                       src="edit.svg"
                       alt=""
@@ -177,7 +204,7 @@ function MasterSetting() {
                       onClick={() => editLocation(location)}
                     />
                   </Can>
-                  <Can I="Delete" a="Locations">
+                  <Can I={ACTIONS.DELETE} a={SUBJECTS.LOCATIONS}>
                     <img
                       src="delete.svg"
                       alt=""
@@ -185,7 +212,7 @@ function MasterSetting() {
                       height="16"
                       onClick={() =>
                         deleteItem(
-                          `http://localhost:4000/location/${location.location_id}`,
+                          `/location/${location.location_id}`,
                         )
                       }
                     />
@@ -196,10 +223,10 @@ function MasterSetting() {
           </section>
         </Can>
 
-        <Can I="Read" a="Accommodation Types">
+        <Can I={ACTIONS.READ} a={SUBJECTS.ACCOMMODATION_TYPES}>
           <section className="master-card">
-            <h2>2. Property Types (accommodation_types)</h2>
-            <Can I="Create" a="Accommodation Types">
+            <h2>2. Property Types</h2>
+            <Can I={ACTIONS.CREATE} a={SUBJECTS.ACCOMMODATION_TYPES}>
               <div className="master-input-row">
                 <InputText
                   className="master-input"
@@ -212,7 +239,7 @@ function MasterSetting() {
                 <Button
                   onClick={() =>
                     addName(
-                      "http://localhost:4000/accommodationtype",
+                      "/accommodationtype",
                       propertyType,
                     )
                   }
@@ -228,7 +255,7 @@ function MasterSetting() {
                   key={type.accommodation_type_id}
                 >
                   {type.name}
-                  <Can I="Update" a="Accommodation Types">
+                  <Can I={ACTIONS.UPDATE} a={SUBJECTS.ACCOMMODATION_TYPES}>
                     <img
                       src="edit.svg"
                       alt=""
@@ -236,13 +263,13 @@ function MasterSetting() {
                       height="14"
                       onClick={() =>
                         editName(
-                          `http://localhost:4000/accommodationtype/${type.accommodation_type_id}`,
+                          `/accommodationtype/${type.accommodation_type_id}`,
                           type.name,
                         )
                       }
                     />
                   </Can>
-                  <Can I="Delete" a="Accommodation Types">
+                  <Can I={ACTIONS.DELETE} a={SUBJECTS.ACCOMMODATION_TYPES}>
                     <img
                       src="delete.svg"
                       alt=""
@@ -250,7 +277,7 @@ function MasterSetting() {
                       height="16"
                       onClick={() =>
                         deleteItem(
-                          `http://localhost:4000/accommodationtype/${type.accommodation_type_id}`,
+                          `/accommodationtype/${type.accommodation_type_id}`,
                         )
                       }
                     />
@@ -261,10 +288,10 @@ function MasterSetting() {
           </section>
         </Can>
 
-        <Can I="Read" a="Room Types">
+        <Can I={ACTIONS.READ} a={SUBJECTS.ROOM_TYPES}>
           <section className="master-card">
-            <h2>3. Room Categories (room_types)</h2>
-            <Can I="Create" a="Room Types">
+            <h2>3. Room Categories</h2>
+            <Can I={ACTIONS.CREATE} a={SUBJECTS.ROOM_TYPES}>
               <div className="master-input-row">
                 <InputText
                   className="master-input"
@@ -276,7 +303,7 @@ function MasterSetting() {
                 />
                 <Button
                   onClick={() =>
-                    addName("http://localhost:4000/roomtype", roomCategory)
+                    addName("/roomtype", roomCategory)
                   }
                 >
                   Add
@@ -287,7 +314,7 @@ function MasterSetting() {
               {roomCategories.map((room) => (
                 <span className="master-chip" key={room.room_type_id}>
                   {room.name}
-                  <Can I="Update" a="Room Types">
+                  <Can I={ACTIONS.UPDATE} a={SUBJECTS.ROOM_TYPES}>
                     <img
                       src="edit.svg"
                       alt=""
@@ -295,13 +322,13 @@ function MasterSetting() {
                       height="14"
                       onClick={() =>
                         editName(
-                          `http://localhost:4000/roomtype/${room.room_type_id}`,
+                          `/roomtype/${room.room_type_id}`,
                           room.name,
                         )
                       }
                     />
                   </Can>
-                  <Can I="Delete" a="Room Types">
+                  <Can I={ACTIONS.DELETE} a={SUBJECTS.ROOM_TYPES}>
                     <img
                       src="delete.svg"
                       alt=""
@@ -309,7 +336,7 @@ function MasterSetting() {
                       height="16"
                       onClick={() =>
                         deleteItem(
-                          `http://localhost:4000/roomtype/${room.room_type_id}`,
+                          `/roomtype/${room.room_type_id}`,
                         )
                       }
                     />
@@ -320,10 +347,10 @@ function MasterSetting() {
           </section>
         </Can>
 
-        <Can I="Read" a="Booking Statuses">
+        <Can I={ACTIONS.READ} a={SUBJECTS.BOOKING_STATUSES}>
           <section className="master-card">
-            <h2>4. Booking Status (booking_status)</h2>
-            <Can I="Create" a="Booking Statuses">
+            <h2>4. Booking Status</h2>
+            <Can I={ACTIONS.CREATE} a={SUBJECTS.BOOKING_STATUSES}>
               <div className="master-input-row">
                 <InputText
                   className="master-input"
@@ -336,7 +363,7 @@ function MasterSetting() {
                 <Button
                   onClick={() =>
                     addName(
-                      "http://localhost:4000/bookingstatus",
+                      "/bookingstatus",
                       bookingStatus,
                     )
                   }
@@ -349,7 +376,7 @@ function MasterSetting() {
               {bookingStatuses.map((status) => (
                 <span className="master-chip" key={status.status_id}>
                   {status.name}
-                  <Can I="Update" a="Booking Statuses">
+                  <Can I={ACTIONS.UPDATE} a={SUBJECTS.BOOKING_STATUSES}>
                     <img
                       src="edit.svg"
                       alt=""
@@ -357,13 +384,13 @@ function MasterSetting() {
                       height="14"
                       onClick={() =>
                         editName(
-                          `http://localhost:4000/bookingstatus/${status.status_id}`,
+                          `/bookingstatus/${status.status_id}`,
                           status.name,
                         )
                       }
                     />
                   </Can>
-                  <Can I="Delete" a="Booking Statuses">
+                  <Can I={ACTIONS.DELETE} a={SUBJECTS.BOOKING_STATUSES}>
                     <img
                       src="delete.svg"
                       alt=""
@@ -371,7 +398,7 @@ function MasterSetting() {
                       height="16"
                       onClick={() =>
                         deleteItem(
-                          `http://localhost:4000/bookingstatus/${status.status_id}`,
+                          `/bookingstatus/${status.status_id}`,
                         )
                       }
                     />
@@ -382,10 +409,10 @@ function MasterSetting() {
           </section>
         </Can>
 
-        <Can I="Read" a="Payment Methods">
+        <Can I={ACTIONS.READ} a={SUBJECTS.PAYMENT_METHODS}>
           <section className="master-card">
-            <h2>5. Payment Methods (payment_methods)</h2>
-            <Can I="Create" a="Payment Methods">
+            <h2>5. Payment Methods</h2>
+            <Can I={ACTIONS.CREATE} a={SUBJECTS.PAYMENT_METHODS}>
               <div className="master-input-row">
                 <InputText
                   className="master-input"
@@ -398,7 +425,7 @@ function MasterSetting() {
                 <Button
                   onClick={() =>
                     addName(
-                      "http://localhost:4000/payment-methods",
+                      "/payment-methods",
                       paymentMethod,
                     )
                   }
@@ -414,7 +441,7 @@ function MasterSetting() {
                   key={method.payment_method_id}
                 >
                   {method.name}
-                  <Can I="Update" a="Payment Methods">
+                  <Can I={ACTIONS.UPDATE} a={SUBJECTS.PAYMENT_METHODS}>
                     <img
                       src="edit.svg"
                       alt=""
@@ -422,13 +449,13 @@ function MasterSetting() {
                       height="14"
                       onClick={() =>
                         editName(
-                          `http://localhost:4000/payment-methods/${method.payment_method_id}`,
+                          `/payment-methods/${method.payment_method_id}`,
                           method.name,
                         )
                       }
                     />
                   </Can>
-                  <Can I="Delete" a="Payment Methods">
+                  <Can I={ACTIONS.DELETE} a={SUBJECTS.PAYMENT_METHODS}>
                     <img
                       src="delete.svg"
                       alt=""
@@ -436,7 +463,7 @@ function MasterSetting() {
                       height="16"
                       onClick={() =>
                         deleteItem(
-                          `http://localhost:4000/payment-methods/${method.payment_method_id}`,
+                          `/payment-methods/${method.payment_method_id}`,
                         )
                       }
                     />
@@ -451,4 +478,4 @@ function MasterSetting() {
   );
 }
 
-export default MasterSetting;
+export default MasterSettingPage;

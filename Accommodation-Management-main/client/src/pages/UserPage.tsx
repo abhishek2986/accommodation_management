@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { api } from "../lib/api";
 import { Button } from "@primereact/ui/button";
 import { Dialog } from "@primereact/ui/dialog";
 import { InputText } from "@primereact/ui/inputtext";
@@ -9,40 +10,21 @@ import { Label } from "@primereact/ui/label";
 import { ChevronDown } from "@primeicons/react/chevron-down";
 import { Select, type SelectValueChangeEvent } from "@primereact/ui/select";
 import { Can } from "@casl/react";
-import "./App.css";
+import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import { Toast } from "primereact/toast";
+import type { Company } from "../types/company";
+import type { Role } from "../types/role";
+import type { EditUserForm, User } from "../types/user";
+import "../styles/App.css";
 
-type RoleRecord = {
-  role_id?: number;
-  role_Name?: string;
-};
+const UserPage = () => {
+  const toast = useRef<Toast>(null);
+  const loginUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const activeCompanyId = localStorage.getItem("companyid");
 
-type CompanyRecord = {
-  company_id?: number;
-  name: string;
-};
-
-type CompanyLinkRecord = {
-  company_id: number;
-  role_id: number;
-  company?: CompanyRecord;
-  role?: RoleRecord;
-};
-
-type UserRecord = {
-  user_id?: number;
-  name: string;
-  email: string;
-  is_super_admin?: boolean;
-  companyLinks?: CompanyLinkRecord[];
-};
-
-const Userpage = () => {
-  const loginuser = JSON.parse(localStorage.getItem("user") || "{}");
-  const activecompanyid = localStorage.getItem("companyid");
-
-  const [users, setUsers] = useState<UserRecord[]>([]);
-  const [roles, setRoles] = useState<RoleRecord[]>([]);
-  const [companies, setCompanies] = useState<CompanyRecord[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
 
   const [addUser, setAddUser] = useState({
     name: "",
@@ -51,16 +33,16 @@ const Userpage = () => {
     is_super_admin: false,
   });
 
-  const [editUser, setEditUser] = useState<any>(null);
+  const [editUser, setEditUser] = useState<EditUserForm | null>(null);
 
   const [companyRoles, setCompanyRoles] = useState<Record<string, string>>({});
   const [companyToAdd, setCompanyToAdd] = useState("");
   const [roleToAdd, setRoleToAdd] = useState("");
 
-  const getRoleId = (role: RoleRecord) => role.role_id;
-  const getRoleName = (role?: RoleRecord) =>
+  const getRoleId = (role: Role) => role.role_id;
+  const getRoleName = (role?: Role) =>
     role?.role_Name ?? role?.role_Name ?? "";
-  const getUserId = (user: UserRecord) => user.user_id;
+  const getUserId = (user: User) => user.user_id;
 
   const companyRoleOptions = roles
     .filter((role) => role.role_Name !== "Super Admin")
@@ -71,11 +53,11 @@ const Userpage = () => {
 
   const companyOptions = companies
     .filter((c) => {
-      const cid = String(c.company_id);
-      if (!loginuser.is_super_admin && cid !== activecompanyid) {
+      const companyId = String(c.company_id);
+      if (!loginUser.is_super_admin && companyId !== activeCompanyId) {
         return false;
       }
-      return !companyRoles[cid];
+      return !companyRoles[companyId];
     })
     .map((c) => ({
       label: c.name,
@@ -85,9 +67,9 @@ const Userpage = () => {
   const loadData = async () => {
     try {
       const [usersRes, rolesRes, companiesRes] = await Promise.all([
-        axios.get("http://localhost:4000/user"),
-        axios.get("http://localhost:4000/role"),
-        axios.get("http://localhost:4000/company"),
+        api.get("/user"),
+        api.get("/role"),
+        api.get("/company"),
       ]);
       setUsers(Array.isArray(usersRes.data) ? usersRes.data : []);
       setRoles(Array.isArray(rolesRes.data) ? rolesRes.data : []);
@@ -99,8 +81,8 @@ const Userpage = () => {
 
   const loadUsers = async () => {
     try {
-      const res = await axios.get("http://localhost:4000/user");
-      setUsers(Array.isArray(res.data) ? res.data : []);
+      const response = await api.get("/user");
+      setUsers(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
       console.error("Error loading users:", error);
     }
@@ -130,7 +112,7 @@ const Userpage = () => {
       }));
 
     try {
-      await axios.post("http://localhost:4000/user", {
+      await api.post("/user", {
         name: addUser.name.trim(),
         email: addUser.email.trim(),
         password: addUser.password,
@@ -141,12 +123,17 @@ const Userpage = () => {
       await loadUsers();
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        alert(error.response?.data.message);
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.response?.data.message ?? "Something went wrong",
+          life: 3000,
+        });
       }
     }
   };
 
-  const handleOpenEdit = async (user: UserRecord) => {
+  const handleOpenEdit = async (user: User) => {
     resetAccessState();
     setEditUser({
       ...user,
@@ -157,8 +144,8 @@ const Userpage = () => {
     if (!userId) return;
 
     try {
-      const res = await axios.get(`http://localhost:4000/user/${userId}`);
-      const currentUser = res.data as UserRecord;
+      const response = await api.get(`/user/${userId}`);
+      const currentUser = response.data as User;
       setEditUser({
         ...currentUser,
         password: "",
@@ -189,7 +176,7 @@ const Userpage = () => {
       }));
 
     try {
-      await axios.patch(`http://localhost:4000/user/${userId}`, {
+      await api.patch(`/user/${userId}`, {
         name: editUser.name.trim(),
         email: editUser.email.trim(),
         is_super_admin: editUser.is_super_admin,
@@ -201,26 +188,36 @@ const Userpage = () => {
       await loadUsers();
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        alert(error.response?.data.message);
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.response?.data.message ?? "Something went wrong",
+          life: 3000,
+        });
       }
     }
   };
 
-  const handleDeleteUser = async (user: UserRecord) => {
+  const handleDeleteUser = async (user: User) => {
     const userId = getUserId(user);
     if (!userId) return;
 
     try {
-      await axios.delete(`http://localhost:4000/user/${userId}`);
+      await api.delete(`/user/${userId}`);
       await loadUsers();
     } catch (error) {
       if (axios.isAxiosError(error)) {
-        alert(error.response?.data.message);
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.response?.data.message ?? "Something went wrong",
+          life: 3000,
+        });
       }
     }
   };
 
-  const getUserRoles = (user: UserRecord) => {
+  const getUserRoles = (user: User) => {
     if (user.is_super_admin) return "Super Admin (all companies)";
 
     const companyRoleNames = (user.companyLinks ?? []).map((link) => {
@@ -244,8 +241,9 @@ const Userpage = () => {
 
   return (
     <>
+      <Toast ref={toast} />
       <div className="flex justify-center">
-        <Can I="Create" a="Users">
+        <Can I={ACTIONS.CREATE} a={SUBJECTS.USERS}>
           <Dialog.Root>
             <Dialog.Trigger
               as={Button}
@@ -268,7 +266,7 @@ const Userpage = () => {
                         <InputText
                           id="add-name"
                           value={addUser.name}
-                          onChange={(e) =>
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                             setAddUser({ ...addUser, name: e.target.value })
                           }
                           placeholder="Enter full name"
@@ -281,7 +279,7 @@ const Userpage = () => {
                           id="add-email"
                           type="email"
                           value={addUser.email}
-                          onChange={(e) =>
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                             setAddUser({ ...addUser, email: e.target.value })
                           }
                           placeholder="Enter email"
@@ -294,14 +292,14 @@ const Userpage = () => {
                           id="add-password"
                           type="password"
                           value={addUser.password}
-                          onChange={(e) =>
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                             setAddUser({ ...addUser, password: e.target.value })
                           }
                           placeholder="Minimum 8 characters"
                         />
                       </div>
 
-                      {loginuser.is_super_admin && (
+                      {loginUser.is_super_admin && (
                         <label className="checkbox-label">
                           <input
                             type="checkbox"
@@ -392,32 +390,32 @@ const Userpage = () => {
                           </div>
 
                           <ul className="user-access-list">
-                            {Object.entries(companyRoles).map(([cid, rid]) => {
-                              const cName =
+                            {Object.entries(companyRoles).map(([companyId, roleId]) => {
+                              const companyName =
                                 companies.find(
-                                  (c) => String(c.company_id) === cid,
-                                )?.name ?? `Company #${cid}`;
+                                  (c) => String(c.company_id) === companyId,
+                                )?.name ?? `Company #${companyId}`;
 
-                              const rName =
+                              const roleName =
                                 getRoleName(
                                   roles.find(
-                                    (r) => String(getRoleId(r)) === rid,
+                                    (r) => String(getRoleId(r)) === roleId,
                                   ),
-                                ) || `Role #${rid}`;
+                                ) || `Role #${roleId}`;
 
                               return (
                                 <li
-                                  key={cid}
+                                  key={companyId}
                                   className="flex justify-between items-center py-1"
                                 >
                                   <span>
-                                    {cName} &mdash; {rName}
+                                    {companyName} &mdash; {roleName}
                                   </span>
                                   <button
                                     type="button"
                                     onClick={() => {
                                       const next = { ...companyRoles };
-                                      delete next[cid];
+                                      delete next[companyId];
                                       setCompanyRoles(next);
                                     }}
                                   >
@@ -490,7 +488,7 @@ const Userpage = () => {
                   <td className="userpagetext">{getUserRoles(curr)}</td>
                   <td>
                     <span className="flex justify-center gap-2 btn_space">
-                      <Can I="Update" a="Users">
+                      <Can I={ACTIONS.UPDATE} a={SUBJECTS.USERS}>
                         <Dialog.Root>
                           <Dialog.Trigger
                             className="btn"
@@ -522,11 +520,16 @@ const Userpage = () => {
                                       <InputText
                                         id={`edit-name-${getUserId(curr)}`}
                                         value={editUser?.name ?? ""}
-                                        onChange={(e) =>
-                                          setEditUser({
-                                            ...editUser,
-                                            name: e.target.value,
-                                          })
+                                        onChange={(
+                                          e: React.ChangeEvent<HTMLInputElement>,
+                                        ) =>
+                                          setEditUser(
+                                            (prev) =>
+                                              prev && {
+                                                ...prev,
+                                                name: e.target.value,
+                                              },
+                                          )
                                         }
                                       />
                                     </div>
@@ -541,11 +544,16 @@ const Userpage = () => {
                                         id={`edit-email-${getUserId(curr)}`}
                                         type="email"
                                         value={editUser?.email ?? ""}
-                                        onChange={(e) =>
-                                          setEditUser({
-                                            ...editUser,
-                                            email: e.target.value,
-                                          })
+                                        onChange={(
+                                          e: React.ChangeEvent<HTMLInputElement>,
+                                        ) =>
+                                          setEditUser(
+                                            (prev) =>
+                                              prev && {
+                                                ...prev,
+                                                email: e.target.value,
+                                              },
+                                          )
                                         }
                                       />
                                     </div>
@@ -561,16 +569,21 @@ const Userpage = () => {
                                         type="password"
                                         placeholder="Enter only to change it"
                                         value={editUser?.password ?? ""}
-                                        onChange={(e) =>
-                                          setEditUser({
-                                            ...editUser,
-                                            password: e.target.value,
-                                          })
+                                        onChange={(
+                                          e: React.ChangeEvent<HTMLInputElement>,
+                                        ) =>
+                                          setEditUser(
+                                            (prev) =>
+                                              prev && {
+                                                ...prev,
+                                                password: e.target.value,
+                                              },
+                                          )
                                         }
                                       />
                                     </div>
 
-                                    {loginuser.is_super_admin && (
+                                    {loginUser.is_super_admin && (
                                       <label className="checkbox-label">
                                         <input
                                           type="checkbox"
@@ -580,10 +593,14 @@ const Userpage = () => {
                                           onChange={(
                                             e: React.ChangeEvent<HTMLInputElement>,
                                           ) =>
-                                            setEditUser({
-                                              ...editUser,
-                                              is_super_admin: e.target.checked,
-                                            })
+                                            setEditUser(
+                                              (prev) =>
+                                                prev && {
+                                                  ...prev,
+                                                  is_super_admin:
+                                                    e.target.checked,
+                                                },
+                                            )
                                           }
                                         />
                                         Super Admin (access to all companies)
@@ -670,30 +687,30 @@ const Userpage = () => {
 
                                         <ul className="user-access-list">
                                           {Object.entries(companyRoles).map(
-                                            ([cid, rid]) => {
-                                              const cName =
+                                            ([companyId, roleId]) => {
+                                              const companyName =
                                                 companies.find(
                                                   (c) =>
                                                     String(c.company_id) ===
-                                                    cid,
-                                                )?.name ?? `Company #${cid}`;
+                                                    companyId,
+                                                )?.name ?? `Company #${companyId}`;
 
-                                              const rName =
+                                              const roleName =
                                                 getRoleName(
                                                   roles.find(
                                                     (r) =>
                                                       String(getRoleId(r)) ===
-                                                      rid,
+                                                      roleId,
                                                   ),
-                                                ) || `Role #${rid}`;
+                                                ) || `Role #${roleId}`;
 
                                               return (
                                                 <li
-                                                  key={cid}
+                                                  key={companyId}
                                                   className="flex justify-between items-center py-1"
                                                 >
                                                   <span>
-                                                    {cName} &mdash; {rName}
+                                                    {companyName} &mdash; {roleName}
                                                   </span>
                                                   <button
                                                     type="button"
@@ -701,7 +718,7 @@ const Userpage = () => {
                                                       const next = {
                                                         ...companyRoles,
                                                       };
-                                                      delete next[cid];
+                                                      delete next[companyId];
                                                       setCompanyRoles(next);
                                                     }}
                                                   >
@@ -742,7 +759,7 @@ const Userpage = () => {
                         </Dialog.Root>
                       </Can>
 
-                      <Can I="Delete" a="Users">
+                      <Can I={ACTIONS.DELETE} a={SUBJECTS.USERS}>
                         <Dialog.Root>
                           <Dialog.Trigger className="btn">
                             <img src="delete.svg" height="27px" alt="Delete" />
@@ -753,7 +770,7 @@ const Userpage = () => {
                               <Dialog.Popup style={{ width: "26rem" }}>
                                 <Dialog.Header>
                                   <Dialog.Title>
-                                    {loginuser.is_super_admin
+                                    {loginUser.is_super_admin
                                       ? `Are you sure to delete ${curr.name}?`
                                       : `Remove ${curr.name} from this company?`}
                                   </Dialog.Title>
@@ -799,4 +816,4 @@ const Userpage = () => {
   );
 };
 
-export default Userpage;
+export default UserPage;

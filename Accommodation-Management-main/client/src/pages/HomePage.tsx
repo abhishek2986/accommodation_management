@@ -1,14 +1,18 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { api } from "../lib/api";
 import { Can } from "@casl/react";
-import "./App.css";
+import { ACTIONS, SUBJECTS } from "../constants/permissions";
+import type { DashboardData } from "../types/dashboard";
+import "../styles/App.css";
 
-function Home() {
-  const [dashboard, setDashboard] = useState<any>(null);
+function HomePage() {
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
 
-  const handleDashboardData = async () => {
+  const fetchDashboardData = async () => {
     try {
-      const response = await axios.get("http://localhost:4000/dashboard");
+      const response = await api.get<DashboardData>(
+        "/dashboard",
+      );
       setDashboard(response.data);
     } catch (error) {
       console.log(error);
@@ -16,7 +20,7 @@ function Home() {
   };
 
   useEffect(() => {
-    handleDashboardData();
+    fetchDashboardData();
   }, []);
 
   if (!dashboard) {
@@ -28,19 +32,19 @@ function Home() {
       <h1>Dashboard</h1>
 
       <div className="dashboard-cards">
-        <Can I="Read" a="Accommodations">
+        <Can I={ACTIONS.READ} a={SUBJECTS.ACCOMMODATIONS}>
           <div className="dashboard-card">
             <p>Total Accommodations</p>
             <h2>{dashboard.totalAccommodations}</h2>
           </div>
         </Can>
-        <Can I="Read" a="Customers">
+        <Can I={ACTIONS.READ} a={SUBJECTS.CUSTOMERS}>
           <div className="dashboard-card">
             <p>Total Customers</p>
             <h2>{dashboard.totalCustomers}</h2>
           </div>
         </Can>
-        <Can I="Read" a="Bookings">
+        <Can I={ACTIONS.READ} a={SUBJECTS.BOOKINGS}>
           <div className="dashboard-card">
             <p>Total Bookings</p>
             <h2>{dashboard.totalBookings}</h2>
@@ -48,10 +52,10 @@ function Home() {
         </Can>
       </div>
 
-      <Can I="Read" a="Bookings">
+      <Can I={ACTIONS.READ} a={SUBJECTS.BOOKINGS}>
         <h3 className="section-title">Booking Status Overview</h3>
         <div className="dashboard-cards">
-          {dashboard.statusOverview.map((curr: any) => (
+          {dashboard.statusOverview.map((curr) => (
             <div className="dashboard-card small" key={curr.name}>
               <p>{curr.name}</p>
               <h2>{curr.count}</h2>
@@ -77,7 +81,7 @@ function Home() {
                   <td colSpan={5}>No bookings yet.</td>
                 </tr>
               ) : (
-                dashboard.recentBookings.map((curr: any) => (
+                dashboard.recentBookings.map((curr) => (
                   <tr key={curr.booking_id}>
                     <td>{curr.customer?.name}</td>
                     <td>{curr.accommodation?.name}</td>
@@ -95,4 +99,4 @@ function Home() {
   );
 }
 
-export default Home;
+export default HomePage;

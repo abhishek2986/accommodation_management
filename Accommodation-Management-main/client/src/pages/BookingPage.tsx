@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import axios from "axios";
-import { api } from "../lib/api";
+import { bookingService } from "../services/bookingService";
+import { customerService } from "../services/customerService";
+import { accommodationService } from "../services/accommodationService";
+import {
+  bookingStatusService,
+  paymentMethodService,
+  roomTypeService,
+} from "../services/masterService";
 import { Can } from "@casl/react";
 import { ACTIONS, PAGES } from "../constants/permissions";
 import { Button } from "@primereact/ui/button";
@@ -49,8 +56,7 @@ function BookingPage() {
 
   const fetchBookingData = async () => {
     try {
-      const response = await api.get("/booking");
-      setBookingData(response.data);
+      setBookingData(await bookingService.getAll());
     } catch (error) {
       console.error("Could not load bookings", error);
     }
@@ -59,29 +65,29 @@ function BookingPage() {
   useEffect(() => {
     fetchBookingData();
 
-    api
-      .get("/customer")
-      .then((response) => setCustomerData(response.data))
+    customerService
+      .getAll()
+      .then(setCustomerData)
       .catch((error) => console.error("Could not load customers", error));
 
-    api
-      .get("/accommodation")
-      .then((response) => setAccommodationData(response.data))
+    accommodationService
+      .getAll()
+      .then(setAccommodationData)
       .catch((error) => console.error("Could not load accommodations", error));
 
-    api
-      .get("/roomtype")
-      .then((response) => setRoomTypeData(response.data))
+    roomTypeService
+      .getAll()
+      .then(setRoomTypeData)
       .catch((error) => console.error("Could not load room types", error));
 
-    api
-      .get("/bookingstatus")
-      .then((response) => setStatusData(response.data))
+    bookingStatusService
+      .getAll()
+      .then(setStatusData)
       .catch((error) => console.error("Could not load booking status", error));
 
-    api
-      .get("/payment-methods")
-      .then((response) => setPaymentMethodData(response.data))
+    paymentMethodService
+      .getAll()
+      .then(setPaymentMethodData)
       .catch((error) => console.error("Could not load payment methods", error));
   }, []);
 
@@ -147,14 +153,14 @@ function BookingPage() {
 
     try {
       if (editId === null) {
-        await api.post("/booking", booking);
+        await bookingService.create(booking);
         toast.current?.show({
           severity: "success",
           summary: "Success",
           detail: "Booking added",
         });
       } else {
-        await api.patch(`/booking/${editId}`, booking);
+        await bookingService.update(editId, booking);
         toast.current?.show({
           severity: "success",
           summary: "Success",
@@ -183,8 +189,9 @@ function BookingPage() {
   };
 
   const handleCancelBooking = async () => {
+    if (cancelId === null) return;
     try {
-      await api.patch(`/booking/${cancelId}/cancel`);
+      await bookingService.cancel(cancelId);
       setCancelId(null);
       toast.current?.show({
         severity: "success",
@@ -198,8 +205,9 @@ function BookingPage() {
   };
 
   const handleDeleteBooking = async () => {
+    if (deleteId === null) return;
     try {
-      await api.delete(`/booking/${deleteId}`);
+      await bookingService.remove(deleteId);
       setDeleteId(null);
       toast.current?.show({
         severity: "success",

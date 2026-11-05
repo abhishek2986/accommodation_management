@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import axios from "axios";
-import { api } from "../lib/api";
+import { accommodationService } from "../services/accommodationService";
+import {
+  accommodationTypeService,
+  locationService,
+} from "../services/masterService";
 import { Button } from "@primereact/ui/button";
 import { Dialog } from "@primereact/ui/dialog";
 import { InputText } from "@primereact/ui/inputtext";
@@ -38,27 +42,26 @@ function AccommodationPage() {
 
   const fetchAccommodations = async () => {
     try {
-      const response = await api.get("/accommodation");
-      setAccommodationData(response.data);
+      setAccommodationData(await accommodationService.getAll());
     } catch (error) {
       console.error("Could not load accommodations", error);
     }
   };
 
   useEffect(() => {
-    api
-      .get("/accommodation")
-      .then((response) => setAccommodationData(response.data))
+    accommodationService
+      .getAll()
+      .then(setAccommodationData)
       .catch((error) => console.error("Could not load accommodations", error));
 
-    api
-      .get("/location")
-      .then((response) => setLocationData(response.data))
+    locationService
+      .getAll()
+      .then(setLocationData)
       .catch((error) => console.error("Could not load locations", error));
 
-    api
-      .get("/accommodationtype")
-      .then((response) => setAccommodationTypeData(response.data))
+    accommodationTypeService
+      .getAll()
+      .then(setAccommodationTypeData)
       .catch((error) =>
         console.error("Could not load accommodation types", error),
       );
@@ -92,12 +95,9 @@ function AccommodationPage() {
 
     try {
       if (editId === null) {
-        await api.post("/accommodation", accommodation);
+        await accommodationService.create(accommodation);
       } else {
-        await api.patch(
-          `/accommodation/${editId}`,
-          accommodation,
-        );
+        await accommodationService.update(editId, accommodation);
       }
 
       handleClearForm();
@@ -130,7 +130,7 @@ function AccommodationPage() {
     }
 
     try {
-      await api.delete(`/accommodation/${deleteId}`);
+      await accommodationService.remove(deleteId);
       setDeleteDialogOpen(false);
       setDeleteId(null);
       fetchAccommodations();

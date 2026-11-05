@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
-import { api } from "../lib/api";
+import { authService } from "../services/authService";
 import { Toast } from "primereact/toast";
 import { Navbar } from "../components/Navbar";
 import { loadPermissions } from "../lib/ability";
-import type { MeResponse } from "../types/auth";
 
 export function DashboardLayout() {
   const toast = useRef<Toast>(null);
@@ -14,11 +13,9 @@ export function DashboardLayout() {
 
   const checkLogin = async () => {
     try {
-      const response = await api.get<MeResponse>(
-        "/auth/me",
-      );
-      const companies = response.data.companies;
-      localStorage.setItem("user", JSON.stringify(response.data.user));
+      const me = await authService.getMe();
+      const companies = me.companies;
+      localStorage.setItem("user", JSON.stringify(me.user));
       localStorage.setItem("companies", JSON.stringify(companies));
 
       let id = localStorage.getItem("companyid") || "";

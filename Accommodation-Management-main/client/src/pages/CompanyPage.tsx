@@ -6,7 +6,7 @@ import { Label } from "@primereact/ui/label";
 import "../styles/App.css";
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { api } from "../lib/api";
+import { companyService } from "../services/companyService";
 import { Can } from "@casl/react";
 import { ACTIONS, PAGES } from "../constants/permissions";
 import { Toast } from "primereact/toast";
@@ -24,9 +24,7 @@ const CompanyPage = () => {
 
   const handleAddCompany = async () => {
     try {
-      await api.post("/company", {
-        ...newCompany,
-      });
+      await companyService.create(newCompany);
       setNewCompany({ name: "", address: "", industry: "" });
       window.location.reload();
     } catch (error) {
@@ -44,14 +42,11 @@ const CompanyPage = () => {
   const handleEditCompany = async () => {
     if (!editCompany) return;
     try {
-      await api.patch(
-        `/company/${editCompany.company_id}`,
-        {
-          name: editCompany.name,
-          address: editCompany.address,
-          industry: editCompany.industry,
-        },
-      );
+      await companyService.update(editCompany.company_id, {
+        name: editCompany.name,
+        address: editCompany.address,
+        industry: editCompany.industry,
+      });
       setEditCompany(null);
       fetchCompanies();
     } catch (error) {
@@ -73,8 +68,7 @@ const CompanyPage = () => {
 
   const fetchCompanies = async () => {
     try {
-      const response = await api.get("/company");
-      setCompanies(Array.isArray(response.data) ? response.data : []);
+      setCompanies(await companyService.getAll());
     } catch (error) {
       console.log(error);
     }
@@ -82,7 +76,7 @@ const CompanyPage = () => {
 
   const handleDeleteCompany = async (id: number) => {
     try {
-      await api.delete(`/company/${id}`);
+      await companyService.remove(id);
       window.location.reload();
     } catch (error) {
       if (axios.isAxiosError(error)) {
@@ -104,7 +98,6 @@ const CompanyPage = () => {
     const { id, value } = e.target;
     setEditCompany((prev) => prev && { ...prev, [id]: value });
   };
-
 
   useEffect(() => {
     fetchCompanies();
@@ -130,8 +123,8 @@ const CompanyPage = () => {
                       <div className="flex flex-col gap-1.5">
                         <Label htmlFor="name">Enter the Company Name</Label>
                         <InputText
-className="w-3"
-                        id="name"
+                          className="w-3"
+                          id="name"
                           data-autofocus
                           pt-root-onChange={handleInputChange}
                         />
@@ -181,9 +174,7 @@ className="w-3"
       <br />
       <div>
         <ul>
-          <table
-            className="company-table"
-          >
+          <table className="company-table">
             <thead>
               <tr>
                 <th>CompanyName</th>
@@ -193,18 +184,18 @@ className="w-3"
               </tr>
             </thead>
             <tbody>
-              {companies.map((curr) => (
-                <tr key={curr.company_id}>
-                  <td className="userpagetext">{curr.name}</td>
-                  <td className="userpagetext">{curr.address}</td>
-                  <td className="userpagetext">{curr.industry}</td>
+              {companies.map((companies) => (
+                <tr key={companies.company_id}>
+                  <td className="userpagetext">{companies.name}</td>
+                  <td className="userpagetext">{companies.address}</td>
+                  <td className="userpagetext">{companies.industry}</td>
                   <td>
                     <span className="flex justify-center gap-2 btn_space">
                       <Can I={ACTIONS.UPDATE} a={PAGES.COMPANIES}>
                         <Dialog.Root>
                           <Dialog.Trigger
                             className="btn"
-                            onClick={() => handleEditClick(curr)}
+                            onClick={() => handleEditClick(companies)}
                           >
                             <img
                               src="edit.svg"
@@ -231,7 +222,7 @@ className="w-3"
                                         id="name"
                                         data-autofocus
                                         pt-root-onChange={handleEditInputChange}
-                                        defaultValue={curr.name}
+                                        defaultValue={companies.name}
                                       />
                                     </div>
                                     <br />
@@ -241,10 +232,10 @@ className="w-3"
                                         Enter the Address
                                       </Label>
                                       <InputText
-                                        className='w-10'
+                                        className="w-10"
                                         id="address"
                                         pt-root-onChange={handleEditInputChange}
-                                        defaultValue={curr.address}
+                                        defaultValue={companies.address}
                                       />
                                     </div>
                                     <br />
@@ -256,7 +247,7 @@ className="w-3"
                                         style={{ width: 300 }}
                                         id="industry"
                                         pt-root-onChange={handleEditInputChange}
-                                        defaultValue={curr.industry}
+                                        defaultValue={companies.industry}
                                       />
                                     </div>
                                     <br />
@@ -316,7 +307,7 @@ className="w-3"
                                           severity="danger"
                                           onClick={() =>
                                             handleDeleteCompany(
-                                              Number(curr.company_id),
+                                              Number(companies.company_id),
                                             )
                                           }
                                         >

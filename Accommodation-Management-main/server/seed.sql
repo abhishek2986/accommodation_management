@@ -58,9 +58,9 @@ INSERT INTO payment_methods (name) VALUES ('Cash'), ('Card'), ('Bank Transfer'),
 
 -- ---------- Companies ----------
 INSERT INTO company (name, address, industry) VALUES
-('Sunrise Hotels', 'CG Road, Ahmedabad', 'Hospitality'),
-('Green Valley Stays', 'Alkapuri, Vadodara', 'Hospitality'),
-('Blue Ocean Resorts', 'Calangute, Goa', 'Tourism');
+('Saas Innova', 'CG Road, Ahmedabad', 'Hospitality'),
+('Lemma', 'Alkapuri, Vadodara', 'Hospitality'),
+('Reyna Solutions', 'Calangute, Goa', 'Tourism');
 
 -- ---------- Users (password = Password@123, saved as bcrypt hash) ----------
 INSERT INTO users (name, email, password, is_super_admin) VALUES

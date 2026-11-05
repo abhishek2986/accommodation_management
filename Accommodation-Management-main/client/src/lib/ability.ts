@@ -1,5 +1,6 @@
 import { createMongoAbility } from "@casl/ability";
 import { api } from "./api";
+import { authService } from "../services/authService";
 import type { UserPermission } from "../types/auth";
 
 export const ability = createMongoAbility();
@@ -33,6 +34,6 @@ export const loadPermissions = async (companyId: string) => {
     return;
   }
 
-  const response = await api.get<UserPermission[]>("/auth/permissions");
-  updateAbility(user.is_super_admin, response.data);
+  const permissions = await authService.getPermissions();
+  updateAbility(user.is_super_admin, permissions);
 };

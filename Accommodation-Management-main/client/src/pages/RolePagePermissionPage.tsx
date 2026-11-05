@@ -1,5 +1,5 @@
 import axios from "axios";
-import { api } from "../lib/api";
+import { roleService } from "../services/roleService";
 import { useEffect, useRef, useState } from "react";
 import "../styles/App.css";
 import { Button } from "@primereact/ui/button";
@@ -29,10 +29,8 @@ export const RolePagePermissionPage = () => {
 
   const fetchPagesAndPermission = async () => {
     try {
-      const pageResponse = await api.get("/page");
-      const permissionResponse = await api.get("/permission");
-      setPages(pageResponse.data);
-      setPermissions(permissionResponse.data);
+      setPages(await roleService.getPages());
+      setPermissions(await roleService.getPermissions());
     } catch (error) {
       console.log(error);
     }
@@ -40,10 +38,7 @@ export const RolePagePermissionPage = () => {
 
   const fetchRoles = async () => {
     try {
-      const response = await api.get("/role");
-      if (response.data) {
-        setRoles(response.data);
-      }
+      setRoles(await roleService.getAll());
     } catch (error) {
       console.log(error);
     }
@@ -52,9 +47,7 @@ export const RolePagePermissionPage = () => {
   const handleAddRole = async () => {
     try {
       if (newRoleName.trim() === "") return;
-      await api.post("/role", {
-        role_Name: newRoleName,
-      });
+      await roleService.create(newRoleName);
       setNewRoleName("");
       fetchRoles();
     } catch (error) {
@@ -71,7 +64,7 @@ export const RolePagePermissionPage = () => {
 
   const handleDeleteRole = async (id: number) => {
     try {
-      await api.delete(`/role/${id}`);
+      await roleService.remove(id);
       fetchRoles();
     } catch (error) {
       if (axios.isAxiosError(error)) {
@@ -96,19 +89,21 @@ export const RolePagePermissionPage = () => {
   const isChecked = (permission_id: number, page_id: number) => {
     if (Array.isArray(rolePagePermissions)) {
       return rolePagePermissions.some(
-        (curr) =>
-          curr.permission_id === permission_id && curr.page_id === page_id,
+        (rolePagePermissions) =>
+          rolePagePermissions.permission_id === permission_id &&
+          rolePagePermissions.page_id === page_id,
       );
     }
   };
 
   const handleSavePermissions = async () => {
+    if (roleId === null) return;
     try {
-      const data = rolePagePermissions.map((curr) => ({
-        page_id: curr.page_id,
-        permission_id: curr.permission_id,
+      const data = rolePagePermissions.map((rolePagePermissions) => ({
+        page_id: rolePagePermissions.page_id,
+        permission_id: rolePagePermissions.permission_id,
       }));
-      await api.put(`/role-page-permission/${roleId}`, data);
+      await roleService.saveRolePagePermissions(roleId, data);
       toast.current?.show({
         severity: "success",
         summary: "Success",
@@ -132,8 +127,11 @@ export const RolePagePermissionPage = () => {
     if (isChecked(permission_id, page_id)) {
       setRolePagePermissions(
         rolePagePermissions.filter(
-          (curr) =>
-            !(curr.permission_id === permission_id && curr.page_id === page_id),
+          (rolePagePermissions) =>
+            !(
+              rolePagePermissions.permission_id === permission_id &&
+              rolePagePermissions.page_id === page_id
+            ),
         ),
       );
     } else {
@@ -148,8 +146,7 @@ export const RolePagePermissionPage = () => {
     setRoleId(role_id);
     setRolePagePermissions([]);
     try {
-      const response = await api.get(`/role-page-permission/${role_id}`);
-      setRolePagePermissions(response.data);
+      setRolePagePermissions(await roleService.getRolePagePermissions(role_id));
     } catch (error) {
       console.log(error);
     }
@@ -210,9 +207,7 @@ export const RolePagePermissionPage = () => {
       </div>
 
       <div className="role_p_p_table">
-        <table
-       className="rolepagepermission_table"
-        >
+        <table className="rolepagepermission_table">
           <thead>
             <tr>
               <th>Roleid</th>

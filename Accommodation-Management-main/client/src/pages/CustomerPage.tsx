@@ -6,7 +6,7 @@ import { Label } from "@primereact/ui/label";
 import "../styles/App.css";
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { api } from "../lib/api";
+import { customerService } from "../services/customerService";
 import { Can } from "@casl/react";
 import { ACTIONS, PAGES } from "../constants/permissions";
 import { Toast } from "primereact/toast";
@@ -27,8 +27,7 @@ const CustomerPage = () => {
 
   const fetchCustomers = async () => {
     try {
-      const response = await api.get("/customer");
-      setCustomers(Array.isArray(response.data) ? response.data : []);
+      setCustomers(await customerService.getAll());
     } catch (error) {
       console.log(error);
     }
@@ -36,7 +35,7 @@ const CustomerPage = () => {
 
   const handleAddCustomer = async () => {
     try {
-      await api.post("/customer", newCustomer);
+      await customerService.create(newCustomer);
       resetNewCustomer();
       fetchCustomers();
     } catch (error) {
@@ -54,14 +53,11 @@ const CustomerPage = () => {
   const handleEditCustomer = async () => {
     if (!editCustomer) return;
     try {
-      await api.patch(
-        `/customer/${editCustomer.customer_id}`,
-        {
-          name: editCustomer.name,
-          email: editCustomer.email,
-          phone: editCustomer.phone,
-        },
-      );
+      await customerService.update(editCustomer.customer_id, {
+        name: editCustomer.name,
+        email: editCustomer.email,
+        phone: editCustomer.phone,
+      });
       setEditCustomer(null);
       fetchCustomers();
     } catch (error) {
@@ -78,7 +74,7 @@ const CustomerPage = () => {
 
   const handleDeleteCustomer = async (id: number) => {
     try {
-      await api.delete(`/customer/${id}`);
+      await customerService.remove(id);
       fetchCustomers();
     } catch (error) {
       if (axios.isAxiosError(error)) {
@@ -95,10 +91,7 @@ const CustomerPage = () => {
   const handleHistoryClick = async (id: number) => {
     setBookingHistory([]);
     try {
-      const response = await api.get(
-        `/customer/${id}/bookings`,
-      );
-      setBookingHistory(response.data);
+      setBookingHistory(await customerService.getBookings(id));
     } catch (error) {
       console.log(error);
     }
@@ -442,7 +435,7 @@ const CustomerPage = () => {
                                     severity="danger"
                                     onClick={() =>
                                       handleDeleteCustomer(
-                                        Number(curr.customer_id),
+                                        Number(customer.customer_id),
                                       )
                                     }
                                   >

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../lib/api";
+import { dashboardService } from "../services/dashboardService";
 import { Can } from "@casl/react";
 import { ACTIONS, PAGES } from "../constants/permissions";
 import type { DashboardData } from "../types/dashboard";
@@ -10,10 +10,7 @@ function HomePage() {
 
   const fetchDashboardData = async () => {
     try {
-      const response = await api.get<DashboardData>(
-        "/dashboard",
-      );
-      setDashboard(response.data);
+      setDashboard(await dashboardService.getData());
     } catch (error) {
       console.log(error);
     }

@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { api } from "../lib/api";
+import { userService } from "../services/userService";
+import { roleService } from "../services/roleService";
+import { companyService } from "../services/companyService";
 import { Button } from "@primereact/ui/button";
 import { Dialog } from "@primereact/ui/dialog";
 import { InputText } from "@primereact/ui/inputtext";
@@ -65,14 +67,14 @@ const UserPage = () => {
 
   const loadData = async () => {
     try {
-      const [usersRes, rolesRes, companiesRes] = await Promise.all([
-        api.get("/user"),
-        api.get("/role"),
-        api.get("/company"),
+      const [usersData, rolesData, companiesData] = await Promise.all([
+        userService.getAll(),
+        roleService.getAll(),
+        companyService.getAll(),
       ]);
-      setUsers(Array.isArray(usersRes.data) ? usersRes.data : []);
-      setRoles(Array.isArray(rolesRes.data) ? rolesRes.data : []);
-      setCompanies(Array.isArray(companiesRes.data) ? companiesRes.data : []);
+      setUsers(usersData);
+      setRoles(rolesData);
+      setCompanies(companiesData);
     } catch (error) {
       console.error("Error loading data:", error);
     }
@@ -80,8 +82,7 @@ const UserPage = () => {
 
   const loadUsers = async () => {
     try {
-      const response = await api.get("/user");
-      setUsers(Array.isArray(response.data) ? response.data : []);
+      setUsers(await userService.getAll());
     } catch (error) {
       console.error("Error loading users:", error);
     }
@@ -111,7 +112,7 @@ const UserPage = () => {
       }));
 
     try {
-      await api.post("/user", {
+      await userService.create({
         name: addUser.name.trim(),
         email: addUser.email.trim(),
         password: addUser.password,
@@ -143,8 +144,7 @@ const UserPage = () => {
     if (!userId) return;
 
     try {
-      const response = await api.get(`/user/${userId}`);
-      const currentUser = response.data as User;
+      const currentUser = await userService.getById(userId);
       setEditUser({
         ...currentUser,
         password: "",
@@ -175,7 +175,7 @@ const UserPage = () => {
       }));
 
     try {
-      await api.patch(`/user/${userId}`, {
+      await userService.update(userId, {
         name: editUser.name.trim(),
         email: editUser.email.trim(),
         is_super_admin: editUser.is_super_admin,
@@ -202,7 +202,7 @@ const UserPage = () => {
     if (!userId) return;
 
     try {
-      await api.delete(`/user/${userId}`);
+      await userService.remove(userId);
       await loadUsers();
     } catch (error) {
       if (axios.isAxiosError(error)) {

@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import type { NavLinkRenderProps } from "react-router-dom";
 import { Can } from "@casl/react";
 import { ACTIONS, PAGES } from "../constants/permissions";
-import { api } from "../lib/api";
+import { authService } from "../services/authService";
 import { Button } from "@primereact/ui/button";
 import { ChevronDown } from "@primeicons/react/chevron-down";
 import { Select, type SelectValueChangeEvent } from "@primereact/ui/select";
@@ -32,7 +32,7 @@ export const Navbar = ({ companyId, onCompanyChange }: NavbarProps) => {
 
   const handleLogout = async () => {
     try {
-      await api.post("/auth/logout");
+      await authService.logout();
     } catch (error) {
       console.log(error);
     }

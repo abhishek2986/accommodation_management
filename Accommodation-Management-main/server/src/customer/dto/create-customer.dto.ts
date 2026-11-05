@@ -1,4 +1,4 @@
-import { IsEmail, IsInt, IsNotEmpty, IsString, Max, Min } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, Matches } from 'class-validator';
 
 export class CreateCustomerDto {
   @IsString()
@@ -11,6 +11,6 @@ export class CreateCustomerDto {
 
   @IsString()
   @IsNotEmpty()
-  @Max(10)
+  @Matches(/^\d{10}$/, { message: 'phone must be exactly 10 digits' })
   phone: string;
 }

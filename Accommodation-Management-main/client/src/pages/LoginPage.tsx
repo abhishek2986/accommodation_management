@@ -1,5 +1,5 @@
 import axios from "axios";
-import { api } from "../lib/api";
+import { authService } from "../services/authService";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/App.css";
@@ -17,20 +17,14 @@ export const LoginPage = () => {
 
   const sendLoginData = async () => {
     try {
-      const response = await api.post(
-        "/auth/login",
-        data,
-      );
+      const loginData = await authService.login(data);
 
-      localStorage.setItem("user", JSON.stringify(response.data.user));
-      localStorage.setItem(
-        "companies",
-        JSON.stringify(response.data.companies),
-      );
+      localStorage.setItem("user", JSON.stringify(loginData.user));
+      localStorage.setItem("companies", JSON.stringify(loginData.companies));
 
       let companyId = "";
-      if (response.data.companies.length > 0) {
-        companyId = String(response.data.companies[0].company_id);
+      if (loginData.companies.length > 0) {
+        companyId = String(loginData.companies[0].company_id);
       }
       await loadPermissions(companyId);
 
